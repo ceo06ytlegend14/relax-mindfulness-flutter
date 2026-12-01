@@ -144,11 +144,16 @@ class SanctuaryBackdrop extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          asset,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          excludeFromSemantics: true,
+        // End the image inside the fade. If both end on the same fractional
+        // pixel, antialiasing shows a bright line across the background.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 1),
+          child: Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            excludeFromSemantics: true,
+          ),
         ),
         if (darkenLeft)
           const DecoratedBox(

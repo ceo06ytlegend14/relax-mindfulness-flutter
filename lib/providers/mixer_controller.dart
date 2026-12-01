@@ -21,7 +21,8 @@ class MixerController extends ChangeNotifier {
   String _category = 'all';
   bool _availableOnly = true;
   String? _preset;
-  bool _edited = false;
+  // Once a mix is chosen or requested, older saved levels must not replace it.
+  bool _hasSelection = false;
   bool _updating = false;
   bool _disposed = false;
 
@@ -126,7 +127,10 @@ class MixerController extends ChangeNotifier {
     final cached = _app.cachedVolumes;
     if (cached.isNotEmpty) _levels = _validated(cached);
     final active = _app.requestedAmbientTracks;
-    if (active.isNotEmpty) _levels = _validated(active);
+    if (active.isNotEmpty) {
+      _levels = _validated(active);
+      _hasSelection = true;
+    }
     _lastRequested = Map.of(active);
   }
 
@@ -139,9 +143,10 @@ class MixerController extends ChangeNotifier {
   void _onPlaybackChanged() {
     if (_updating || _disposed) return;
     final requested = _app.requestedAmbientTracks;
+    if (requested.isNotEmpty) _hasSelection = true;
     // AppState initializes preferences after the first frame. A transient
     // ready/buffering event must not replace a selected mix with a subset.
-    if (!_edited && requested.isEmpty && _lastRequested.isEmpty) {
+    if (!_hasSelection && requested.isEmpty && _lastRequested.isEmpty) {
       final cached = _app.cachedVolumes;
       if (cached.isNotEmpty) _levels = _validated(cached);
     }
@@ -211,7 +216,7 @@ class MixerController extends ChangeNotifier {
   }
 
   void _remember() {
-    _edited = true;
+    _hasSelection = true;
     _app.saveCachedVolumes(Map.of(_levels));
   }
 

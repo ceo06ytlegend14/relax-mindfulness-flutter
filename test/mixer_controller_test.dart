@@ -40,6 +40,35 @@ void main() {
     },
   );
 
+  test(
+    'pausing an externally started mix keeps it over an older save',
+    () async {
+      app.cached = {'Ocean Waves': 0.6};
+      app.notifyListeners();
+      // Links and headphone removal use AppState without a mixer gesture.
+      await app.updateSoundTrackVolume('Soft Rain', 0.4);
+      await app.pauseAllAmbientSoundTracks();
+      app.notifyListeners();
+      expect(mixer.levels, {'Soft Rain': 0.4});
+      mixer.togglePlayback();
+      expect(app.active, {'Soft Rain': 0.4});
+    },
+  );
+
+  test('a mix already playing at startup survives pause', () async {
+    final running = FakeMixerAppState()
+      ..cached = {'Ocean Waves': 0.6}
+      ..active['Soft Rain'] = 0.4;
+    final restored = MixerController(running);
+    addTearDown(() {
+      restored.dispose();
+      running.dispose();
+    });
+    await running.pauseAllAmbientSoundTracks();
+    running.notifyListeners();
+    expect(restored.levels, {'Soft Rain': 0.4});
+  });
+
   test('master pause and resume preserve levels', () {
     mixer.setVolume('Soft Rain', 0.45);
     expect(mixer.isPlaying, isTrue);

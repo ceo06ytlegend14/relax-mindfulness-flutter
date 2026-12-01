@@ -92,7 +92,7 @@ test('the native ambient player and its regressions are included in the pinned f
   const formatStep = workflow.match(/dart format --output=none --set-exit-if-changed([\s\S]*?)(?=\n      -)/)?.[1];
   assert(formatStep, 'The actual format command is present');
   const files = new Set(formatStep.trim().split(/\s+/));
-  for (const file of ['lib/components/guided_player.dart', 'lib/components/ambient_player.dart', 'test/ambient_player_test.dart', 'lib/providers/mixer_controller.dart', 'test/mixer_controller_test.dart', 'test/ambient_audio_state_test.dart', 'test/support/fake_mixer_app_state.dart']) {
+  for (const file of ['lib/components/guided_player.dart', 'lib/components/ambient_player.dart', 'test/ambient_player_test.dart', 'lib/providers/mixer_controller.dart', 'test/mixer_controller_test.dart', 'test/ambient_audio_state_test.dart', 'test/support/fake_mixer_app_state.dart', 'lib/services/now_playing_service.dart', 'test/now_playing_service_test.dart']) {
     assert(files.has(file), `${file} must not silently bypass format checking`);
   }
 });

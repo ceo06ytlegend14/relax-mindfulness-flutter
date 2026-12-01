@@ -80,10 +80,10 @@ def bundle_files(root):
         if name.endswith('/'):
             if not path.is_dir() or path.is_symlink():
                 raise ValueError(f'Missing/unsafe bundled directory: {name}')
-            names.extend(str(p.relative_to(root)) for p in path.iterdir() if p.is_file())
+            names.extend(p.relative_to(root).as_posix() for p in path.iterdir() if p.is_file())
             for variant in path.iterdir():
                 if variant.is_dir() and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?x', variant.name):
-                    names.extend(str(p.relative_to(root)) for p in variant.iterdir() if p.is_file())
+                    names.extend(p.relative_to(root).as_posix() for p in variant.iterdir() if p.is_file())
         else:
             names.append(name)
     font_lines = re.findall(r'^\s+- asset: ([^\n]+)$', text, re.M)
@@ -118,7 +118,7 @@ def inventory(root=ROOT):
             if path.is_file() and (path.suffix.lower() in ART or (
                 path.suffix == '.xml' and path.parent.name.startswith('drawable')
             )):
-                paths.add(str(path.relative_to(root)))
+                paths.add(path.relative_to(root).as_posix())
     local = {}
     for name in sorted(paths):
         suffix = Path(name).suffix.lower()
@@ -155,7 +155,7 @@ def candidate_fingerprint(root=ROOT):
         if path.name == 'key.properties' or not path.is_file():
             continue
         if path.suffix.lower() in CODE | AUDIO | ART | FONTS or path.name in {'Podfile', 'Podfile.lock', 'gradlew'}:
-            names.add(str(relative))
+            names.add(relative.as_posix())
     rows = [{'path': name, 'sha256': digest(file_at(root, name).read_bytes())} for name in sorted(names)]
     return digest(json.dumps(rows, sort_keys=True, separators=(',', ':')).encode())
 

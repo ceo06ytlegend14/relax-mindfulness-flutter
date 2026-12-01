@@ -1,0 +1,3 @@
+# Checks and recorded hashes need the same text bytes on every platform.
+* text=auto eol=lf
+*.bat text eol=crlf

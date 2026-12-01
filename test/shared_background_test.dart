@@ -71,6 +71,11 @@ void main() {
           before.height,
           closeTo(SanctuaryMetrics(canvasWidth).space(620), 0.01),
         );
+        // A shared fractional edge lets a bright image row show through.
+        final image = tester.getRect(
+          find.descendant(of: sky, matching: find.byType(Image)),
+        );
+        expect(image.bottom, closeTo(before.bottom - 1, .01));
         final fade =
             tester
                     .widget<DecoratedBox>(

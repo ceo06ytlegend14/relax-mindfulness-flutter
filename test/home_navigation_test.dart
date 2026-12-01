@@ -75,6 +75,14 @@ void main() {
       expect(find.byKey(const ValueKey('home-title')), findsOneWidget);
       expect(find.text('A little calm,\njust for you.'), findsOneWidget);
       expect(find.text('Calm Mountain Horizon'), findsOneWidget);
+      final daily = tester.getRect(
+        find.byKey(const ValueKey('home-daily-card')),
+      );
+      final soundscape = tester.getRect(
+        find.byKey(const ValueKey('home-surface-soundscape')),
+      );
+      expect(daily.left, closeTo(soundscape.left, .01));
+      expect(daily.right, closeTo(soundscape.right, .01));
       expect(find.byKey(const ValueKey('mixer-title')), findsNothing);
       expect(find.byKey(const ValueKey('mixer-categories')), findsNothing);
       expect(find.byType(Slider), findsNothing);

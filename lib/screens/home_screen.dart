@@ -300,9 +300,12 @@ class _DailyHomeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = metrics;
     return ClipRRect(
+      key: const ValueKey('home-daily-card'),
       borderRadius: BorderRadius.circular(math.max(18.0, m.space(28))),
       child: Stack(
         children: [
+          // The text is deliberately 70% wide; the card itself fills the row.
+          const SizedBox(width: double.infinity),
           Positioned.fill(
             child: Image.asset(
               dailyMeditation.backdrop,

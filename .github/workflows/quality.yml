@@ -85,6 +85,7 @@ jobs:
           lib/services/sound_preview_controller.dart lib/providers/mixer_controller.dart
           lib/services/pwa_player_visibility.dart lib/services/pwa_player_visibility_stub.dart
           lib/services/pwa_player_visibility_web.dart
+          lib/services/now_playing_service.dart test/now_playing_service_test.dart
           test/ambient_audio_state_test.dart test/ambient_playback_presentation_test.dart
           test/sound_preview_controller_test.dart
           test/mixer_controller_test.dart test/mixer_catalog_test.dart
