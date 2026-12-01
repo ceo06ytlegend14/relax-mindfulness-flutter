@@ -10,6 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
+import 'package:relax_mindfulness/services/now_playing_service.dart';
 import 'package:relax_mindfulness/theme/mixer_theme.dart';
 import 'package:relax_mindfulness/theme/app_theme.dart';
 import 'package:relax_mindfulness/screens/home_screen.dart';
@@ -190,6 +191,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late final CupertinoTabController _tabController;
+  late final NowPlayingService _nowPlaying;
 
   // Clean 4-tab intuitive structure (Home, Sounds mixer, Meditate, Sleep)
   static const _tabOrder = [
@@ -222,11 +224,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tabController = CupertinoTabController(initialIndex: 0);
+    _nowPlaying = NowPlayingService(
+      context.read<AppState>(),
+      context.read<MixerController>(),
+    );
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _nowPlaying.dispose();
     _tabController.dispose();
     super.dispose();
   }
