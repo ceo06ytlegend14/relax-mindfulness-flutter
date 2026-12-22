@@ -57,7 +57,7 @@ class _ReviewPromptDialogState extends State<ReviewPromptDialog> {
                   height: 64,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: MixerTheme.control,
+                    color: MixerTheme.softControl,
                   ),
                   child: const Center(
                     child: Text('⭐', style: TextStyle(fontSize: 32)),

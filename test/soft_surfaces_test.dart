@@ -13,7 +13,7 @@ void expectMatte(BoxDecoration decoration) {
   expect(decoration.boxShadow, isNull);
 }
 
-/// The shared panel style: slate fill, rounded, soft hairline, no glow.
+/// The shared panel style: indigo fill, rounded, soft hairline, no glow.
 void expectPanel(BoxDecoration decoration, {bool selected = false}) {
   expect(decoration.color, selected ? MixerTheme.cardActive : MixerTheme.card);
   expect(decoration.borderRadius, isNotNull);
@@ -29,7 +29,7 @@ void expectPanel(BoxDecoration decoration, {bool selected = false}) {
 
 void main() {
   test(
-    'Sleep panels are slate with a hairline; emphasis adds a lavender edge',
+    'Sleep panels are indigo with a hairline; emphasis adds a violet edge',
     () {
       final ordinary = sleepSurface();
       final emphasized = sleepSurface(glow: true);
@@ -38,12 +38,51 @@ void main() {
     },
   );
 
+  test('selector pills fill with the accent only when chosen', () {
+    final idle = pillDecoration();
+    final chosen = pillDecoration(selected: true);
+    expect(idle.color, MixerTheme.pill);
+    expect(idle.border, Border.all(color: MixerTheme.panelBorder));
+    expect(chosen.color, MixerTheme.primary);
+    expect(chosen.border, Border.all(color: MixerTheme.selectedBorder));
+    for (final pill in [idle, chosen]) {
+      expect(pill.gradient, isNull);
+      expect(pill.boxShadow, isNull);
+    }
+  });
+
+  testWidgets('the shared background draws static hills that ignore touch', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(home: SanctuaryBackground(child: SizedBox.expand())),
+    );
+    final hills = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint && widget.painter is SanctuaryHillsPainter,
+    );
+    expect(hills, findsOneWidget);
+    expect(
+      find.ancestor(of: hills, matching: find.byType(IgnorePointer)),
+      findsWidgets,
+    );
+    const painter = SanctuaryHillsPainter();
+    expect(painter.shouldRepaint(const SanctuaryHillsPainter()), isFalse);
+    expect(
+      tester.getRect(hills).bottom,
+      tester.getSize(find.byType(SanctuaryBackground)).height,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('shared solid-fill text pairs retain at least 4.5 to 1 contrast', () {
     for (final pair in [
       (MixerTheme.onPrimary, MixerTheme.primary),
       (MixerTheme.muted, MixerTheme.surface),
       (MixerTheme.text, MixerTheme.action),
       (SanctuaryPalette.cream, SanctuaryPalette.navyControl),
+      (SanctuaryPalette.cream, MixerTheme.softControl),
+      (MixerTheme.onPrimary, MixerTheme.primaryDeep),
       (SanctuaryPalette.mist, SanctuaryPalette.navySurface),
     ]) {
       final a = pair.$1.computeLuminance();
@@ -117,7 +156,7 @@ void main() {
   });
 
   testWidgets(
-    'shared primary and quiet pills keep flat fills and 44px targets',
+    'main pills glow with the violet gradient; quiet and gold stay flat',
     (tester) async {
       final metrics = SanctuaryMetrics(390);
       await tester.pumpWidget(
@@ -159,7 +198,13 @@ void main() {
                     )
                     .decoration!
                 as BoxDecoration;
-        expectMatte(skin);
+        if (variant == 'quiet' || variant == 'gold') {
+          expectMatte(skin);
+        } else {
+          expect(skin.gradient, isNotNull);
+          expect(skin.boxShadow, isNotEmpty);
+          expect(skin.border, isNull);
+        }
         expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
         expect(tester.getSize(button).width, greaterThanOrEqualTo(44));
       }

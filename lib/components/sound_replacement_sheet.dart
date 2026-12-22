@@ -113,7 +113,7 @@ class _SoundReplacementSheetState extends State<SoundReplacementSheet>
         selected: selected,
         child: Container(
           decoration: BoxDecoration(
-            color: selected ? MixerTheme.control : MixerTheme.action,
+            color: selected ? MixerTheme.softControl : MixerTheme.action,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(

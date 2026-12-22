@@ -416,7 +416,7 @@ class _DailyJourney extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: MixerTheme.control,
+                    color: MixerTheme.softControl,
                     borderRadius: BorderRadius.circular(100),
                   ),
                   child: _SessionMeta(
@@ -529,7 +529,7 @@ class _IntentChip extends StatelessWidget {
             SanctuaryIcon(
               symbol,
               size: 17,
-              color: selected ? MixerTheme.primary : MixerTheme.muted,
+              color: selected ? MixerTheme.onPrimary : MixerTheme.muted,
             ),
             const SizedBox(width: 6),
             Text(
@@ -538,7 +538,7 @@ class _IntentChip extends StatelessWidget {
                   .sans(
                     19,
                     min: 12,
-                    color: selected ? MixerTheme.text : MixerTheme.muted,
+                    color: selected ? MixerTheme.onPrimary : MixerTheme.muted,
                     weight: FontWeight.w600,
                   )
                   .copyWith(
@@ -754,7 +754,7 @@ class _BeginButton extends StatelessWidget {
             if (loading)
               const CupertinoActivityIndicator(
                 radius: 8,
-                color: MixerTheme.background,
+                color: MixerTheme.onPrimary,
               )
             else
               SanctuaryIcon(
@@ -811,7 +811,7 @@ class _PracticeSaveButton extends StatelessWidget {
         height: 44,
         decoration: filled
             ? const BoxDecoration(
-                color: MixerTheme.control,
+                color: MixerTheme.softControl,
                 shape: BoxShape.circle,
               )
             : null,
@@ -856,7 +856,7 @@ class _OptionsButton extends StatelessWidget {
         height: 44,
         decoration: filled
             ? const BoxDecoration(
-                color: MixerTheme.control,
+                color: MixerTheme.softControl,
                 shape: BoxShape.circle,
               )
             : null,

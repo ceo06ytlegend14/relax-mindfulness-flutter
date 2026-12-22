@@ -30,38 +30,20 @@ class _AmbientPlayerOverlayState extends State<AmbientPlayerOverlay>
     super.dispose();
   }
 
-  Future<void> _chooseTimer(AppState app) => showCupertinoModalPopup<void>(
-    context: context,
-    builder: (sheetContext) => CupertinoActionSheet(
-      title: const Text('Sleep auto-fade'),
-      message: const Text(
-        'Sound fades during the final 30 seconds. The timer keeps running while the player is minimized or paused.',
-      ),
-      actions: [
-        for (final minutes in const [15, 30, 45, 60, 90])
-          CupertinoActionSheetAction(
-            onPressed: () {
-              app.startSleepTimer(minutes);
-              Navigator.of(sheetContext).pop();
-            },
-            child: Text('$minutes minutes'),
-          ),
-        if (app.isSleepTimerRunning)
-          CupertinoActionSheetAction(
-            isDestructiveAction: true,
-            onPressed: () {
-              app.cancelSleepTimer();
-              Navigator.of(sheetContext).pop();
-            },
-            child: const Text('Cancel auto-fade timer'),
-          ),
-      ],
-      cancelButton: CupertinoActionSheetAction(
-        onPressed: () => Navigator.of(sheetContext).pop(),
-        child: const Text('Done'),
-      ),
-    ),
-  );
+  Future<void> _chooseTimer(AppState app) async {
+    final choice = await showSleepTimerSheet(
+      context,
+      running: app.isSleepTimerRunning,
+    );
+    switch (choice) {
+      case StartSleepTimer(:final minutes):
+        app.startSleepTimer(minutes);
+      case TurnOffSleepTimer():
+        app.cancelSleepTimer();
+      case null:
+        break;
+    }
+  }
 
   Future<void> _saveMix(MixerController mixer) => showCupertinoDialog<void>(
     context: context,
@@ -126,11 +108,8 @@ class _AmbientPlayerOverlayState extends State<AmbientPlayerOverlay>
                             .clamp(.85, 1.35)
                             .toDouble();
                         final cover = math.min(
-                          176.0,
-                          math.min(
-                            constraints.maxWidth * .38,
-                            math.max(112.0, constraints.maxHeight * .20),
-                          ),
+                          math.min(constraints.maxWidth - 36 * s, 520.0),
+                          math.max(150.0, constraints.maxHeight * .36),
                         );
                         return SingleChildScrollView(
                           key: const ValueKey('ambient-player-scroll'),
@@ -139,27 +118,6 @@ class _AmbientPlayerOverlayState extends State<AmbientPlayerOverlay>
                             children: [
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: _PlayerGlass(
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 10,
-                                          ),
-                                          child: Text(
-                                            'AMBIENT MIX',
-                                            style: _type(
-                                              11,
-                                              weight: FontWeight.w600,
-                                              tracking: 1.1,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                   _CircleControl(
                                     buttonKey: const ValueKey(
                                       'minimize-ambient-player',
@@ -169,6 +127,14 @@ class _AmbientPlayerOverlayState extends State<AmbientPlayerOverlay>
                                     size: 44,
                                     onPressed: app.minimizeAmbientPlayer,
                                   ),
+                                  Expanded(
+                                    child: Text(
+                                      'Soundscape',
+                                      textAlign: TextAlign.center,
+                                      style: _type(16, weight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 44),
                                 ],
                               ),
                               const SizedBox(height: 14),
@@ -190,8 +156,8 @@ class _AmbientPlayerOverlayState extends State<AmbientPlayerOverlay>
                                 key: const ValueKey('ambient-player-title'),
                                 textAlign: TextAlign.center,
                                 style: _type(
-                                  25 * s,
-                                  weight: FontWeight.w600,
+                                  26 * s,
+                                  weight: FontWeight.w700,
                                   height: 1.16,
                                 ),
                               ),
@@ -223,12 +189,9 @@ class _AmbientPlayerOverlayState extends State<AmbientPlayerOverlay>
                                   onPressed: () =>
                                       mixer.togglePlayback(expandPlayer: false),
                                   child: Container(
-                                    width: 70,
-                                    height: 70,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: MixerTheme.primary,
-                                    ),
+                                    width: 76,
+                                    height: 76,
+                                    decoration: accentDecoration(),
                                     child: SanctuaryIcon(
                                       mixer.isPreparing && !mixer.isPlaying
                                           ? SanctuarySymbol.close

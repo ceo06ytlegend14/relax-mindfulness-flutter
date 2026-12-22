@@ -78,7 +78,7 @@ void main() {
     ) async {
       final app = await mountMixer(tester, width);
       expect(find.byKey(const ValueKey('mixer-title')), findsOneWidget);
-      expect(find.text('Build Your Environment'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mixer-summary')), findsOneWidget);
       expect(find.text('Mixer Paused'), findsOneWidget);
       expect(find.text('30%'), findsOneWidget);
       expect(find.byKey(const ValueKey('volume-Soft Rain')), findsOneWidget);
@@ -244,6 +244,18 @@ void main() {
   ) async {
     final app = await mountMixer(tester, 823);
     await openFullCatalog(tester);
+    // The mixes row sits above the full list; scroll back up to it.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('mixer-curated-mixes')),
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('ambient-mixer-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pump();
     await tester.ensureVisible(find.text('🌧️ Rainy Cabin'));
     await tester.pump();
     await tester.longPress(find.text('🌧️ Rainy Cabin'));

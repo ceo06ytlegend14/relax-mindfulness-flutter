@@ -17,7 +17,7 @@ class SanctuaryTabBar extends CupertinoTabBar {
     super.currentIndex = 0,
     super.onTap,
     super.backgroundColor = MixerTheme.navigation,
-    super.activeColor = MixerTheme.mintLight,
+    super.activeColor = MixerTheme.mint,
     super.inactiveColor = MixerTheme.muted,
     super.iconSize = 24,
     super.height = 84,
@@ -156,16 +156,10 @@ class SanctuaryTabBar extends CupertinoTabBar {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 4,
                                     ),
+                                    // The chosen tab is shown by its violet
+                                    // icon, label and dot, not by a bubble.
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(32),
-                                      color: index == currentIndex
-                                          ? MixerTheme.navigationSelected
-                                          : const Color(0x00000000),
-                                      border: Border.all(
-                                        color: index == currentIndex
-                                            ? MixerTheme.selectedBorder
-                                            : const Color(0x00000000),
-                                      ),
                                     ),
                                     child: Column(
                                       mainAxisAlignment:

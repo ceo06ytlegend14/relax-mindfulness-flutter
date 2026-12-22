@@ -74,7 +74,7 @@ void main() {
     ) async {
       final state = await mountHome(tester, width: width);
       expect(find.byKey(const ValueKey('home-title')), findsOneWidget);
-      expect(find.text('A little calm,\njust for you.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-invitation')), findsOneWidget);
       expect(find.text('Calm Mountain Horizon'), findsOneWidget);
       final daily = tester.getRect(
         find.byKey(const ValueKey('home-daily-card')),
@@ -107,38 +107,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home shortcuts are photo tiles and rows are slate panels', (
+  testWidgets('Home opens on a greeting, then indigo panels and Explore tiles', (
     tester,
   ) async {
     await mountHome(tester, width: 390);
-    for (final (name, image) in [
-      ('sounds', 'assets/images/mixer/rain_leaves.webp'),
-      ('meditate', 'assets/images/meditate/quiet_mind.webp'),
-      ('sleep', 'assets/images/sleep/ocean_waves.webp'),
-    ]) {
-      final tile = find.byKey(ValueKey('home-surface-$name'));
-      expect(tester.widget(tile), isA<ClipRRect>());
-      final photo = tester.widget<Image>(
-        find.descendant(of: tile, matching: find.byType(Image)),
+    expect(find.byKey(const ValueKey('home-invitation')), findsOneWidget);
+    for (final name in ['sounds', 'meditate', 'sleep']) {
+      final tile = tester.widget<Container>(
+        find.byKey(ValueKey('home-surface-$name')),
       );
-      expect((photo.image as AssetImage).assetName, image);
-      // A bottom scrim keeps the label legible over the photo.
-      final scrim = find.descendant(
-        of: tile,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is DecoratedBox &&
-              widget.decoration is BoxDecoration &&
-              (widget.decoration as BoxDecoration).gradient != null,
+      final decoration = tile.decoration! as BoxDecoration;
+      expect(decoration.color, MixerTheme.card);
+      expect(decoration.border, Border.all(color: MixerTheme.panelBorder));
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('home-surface-$name')),
+          matching: find.byType(SanctuaryIcon),
         ),
+        findsOneWidget,
       );
-      expect(scrim, findsOneWidget);
       // The tile stays at least 44px wide and tall, so it is easy to tap.
       final size = tester.getSize(find.byKey(ValueKey('home-open-$name')));
       expect(size.width, greaterThanOrEqualTo(44));
       expect(size.height, greaterThanOrEqualTo(44));
     }
-    for (final name in ['mood', 'soundscape', 'wellbeing']) {
+    for (final name in ['soundscape', 'wellbeing']) {
       final panel = find.descendant(
         of: find.byKey(ValueKey('home-surface-$name')),
         matching: find.byType(DecoratedBox),
@@ -150,6 +143,22 @@ void main() {
       expect(decoration.boxShadow, isNull);
       expect(decoration.gradient, isNull);
     }
+    // Mood pills sit in one quiet track; the chosen pill is the violet accent.
+    final track =
+        tester
+                .widget<Container>(
+                  find.byKey(const ValueKey('home-surface-mood')),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(track.color, MixerTheme.pill);
+    final calm = find.descendant(
+      of: find.byKey(const ValueKey('home-mood-calm')),
+      matching: find.byType(AnimatedContainer),
+    );
+    final chosen =
+        tester.widget<AnimatedContainer>(calm).decoration! as BoxDecoration;
+    expect(chosen.gradient, isNotNull);
     final playDisc = find.descendant(
       of: find.byKey(const ValueKey('home-mix-toggle')),
       matching: find.byWidgetPredicate(
@@ -161,7 +170,7 @@ void main() {
     );
     final disc =
         tester.widget<Container>(playDisc).decoration! as BoxDecoration;
-    expect(disc.color, const Color(0xFF223F5C));
+    expect(disc.color, const Color(0x1FFFFFFF));
     expect(disc.border, isNull);
     expect(disc.boxShadow, isNull);
   });

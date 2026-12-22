@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:relax_mindfulness/components/sanctuary_components.dart';
 import 'package:relax_mindfulness/components/sanctuary_icon.dart';
+import 'package:relax_mindfulness/components/sleep_timer_sheet.dart';
 import 'package:relax_mindfulness/theme/mixer_theme.dart';
 import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
 import 'package:relax_mindfulness/models/session_soundscapes.dart';
@@ -16,9 +17,9 @@ import 'package:relax_mindfulness/providers/mixer_controller.dart';
 
 part 'ambient_player.dart';
 
-const _mint = Color(0xFF56EBCB);
-const _pearl = Color(0xFFF7FAF5);
-const _mist = Color(0xFFD0DFE5);
+const _mint = MixerTheme.mint;
+const _pearl = Color(0xFFF7F7FF);
+const _mist = Color(0xFFC9CBE8);
 
 String _clock(int seconds) =>
     '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
@@ -101,8 +102,8 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                             .clamp(0.78, 1.55)
                             .toDouble();
                         final cover = math.min(
-                          math.min(constraints.maxWidth * 0.48, 360.0),
-                          math.max(132.0, constraints.maxHeight * 0.25),
+                          math.min(constraints.maxWidth - 36 * s, 520.0),
+                          math.max(160.0, constraints.maxHeight * 0.42),
                         );
                         final title = app.currentGuidedTitle!;
                         final total = math.max(1, app.guidedTotalSec);
@@ -128,46 +129,6 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                   children: [
                                     Row(
                                       children: [
-                                        _PlayerGlass(
-                                          radius: 100,
-                                          child: Padding(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 14 * s,
-                                              vertical: 10 * s,
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                SanctuaryIcon(
-                                                  SanctuarySymbol.sounds,
-                                                  color: _mint,
-                                                  size: 18 * s,
-                                                ),
-                                                SizedBox(width: 9 * s),
-                                                Text(
-                                                  'AMBIENT AUDIO',
-                                                  style: _type(
-                                                    11 * s,
-                                                    weight: FontWeight.w600,
-                                                    tracking: 1.1,
-                                                  ),
-                                                ),
-                                                SizedBox(width: 10 * s),
-                                                Container(
-                                                  width: 6 * s,
-                                                  height: 6 * s,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: app.isGuidedPlaying
-                                                        ? _mint
-                                                        : _mist,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        const Spacer(),
                                         _CircleControl(
                                           buttonKey: const ValueKey(
                                             'minimize-guided-player',
@@ -177,6 +138,17 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                           size: 42 * s,
                                           onPressed: app.minimizeGuidedPlayer,
                                         ),
+                                        Expanded(
+                                          child: Text(
+                                            'Meditation',
+                                            textAlign: TextAlign.center,
+                                            style: _type(
+                                              16 * s,
+                                              weight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(width: math.max(44, 42 * s)),
                                       ],
                                     ),
                                     SizedBox(height: 20 * s),
@@ -203,10 +175,10 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                       ),
                                       textAlign: TextAlign.center,
                                       style: _type(
-                                        28 * s,
-                                        weight: FontWeight.w600,
+                                        27 * s,
+                                        weight: FontWeight.w700,
                                         height: 1.16,
-                                        tracking: -0.6,
+                                        tracking: -0.4,
                                       ),
                                     ),
                                     SizedBox(height: 7 * s),
@@ -257,10 +229,10 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                       key: const ValueKey('guided-countdown'),
                                       style:
                                           _type(
-                                            58 * s,
-                                            weight: FontWeight.w500,
+                                            40 * s,
+                                            weight: FontWeight.w300,
                                             height: 1.05,
-                                            tracking: 1.2,
+                                            tracking: 1,
                                           ).copyWith(
                                             fontFeatures: const [
                                               ui.FontFeature.tabularFigures(),
@@ -306,7 +278,7 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                                 value: elapsed,
                                                 min: 0,
                                                 max: total.toDouble(),
-                                                activeColor: _mint,
+                                                activeColor: MixerTheme.primary,
                                                 thumbColor: _pearl,
                                                 onChangeStart:
                                                     app.canSeekGuidedSession
@@ -421,10 +393,7 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                             child: Container(
                                               width: 78 * s,
                                               height: 78 * s,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: MixerTheme.primary,
-                                              ),
+                                              decoration: accentDecoration(),
                                               child: Center(
                                                 child: loading
                                                     ? const CupertinoActivityIndicator(
@@ -530,7 +499,7 @@ class _GuidedPlayerOverlayState extends State<GuidedPlayerOverlay>
                                                 padding: EdgeInsets.all(9 * s),
                                                 decoration: const BoxDecoration(
                                                   shape: BoxShape.circle,
-                                                  color: Color(0xFF16CDA9),
+                                                  color: MixerTheme.primary,
                                                 ),
                                                 child: SanctuaryIcon(
                                                   SanctuarySymbol.check,
@@ -624,47 +593,20 @@ class _BreathingArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: SizedBox(
-      height: size + 32 * scale,
+      height: size * 0.82 + 20 * scale,
       width: double.infinity,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          for (final factor in const [1.02, 1.15, 1.28])
-            Transform.scale(
-              scale: 1 + pulse * 0.025,
-              child: Container(
-                width: size * factor,
-                height: size * factor,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Color.fromRGBO(
-                      211,
-                      255,
-                      243,
-                      0.15 - (factor - 1) * 0.24,
-                    ),
-                  ),
-                  boxShadow: factor == 1.02
-                      ? [
-                          BoxShadow(
-                            color: _mint.withOpacity(0.08 + pulse * 0.06),
-                            blurRadius: 44,
-                            spreadRadius: 12,
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
-            ),
-          Container(
+      child: Center(
+        // A very slow, barely-there breath while the session plays.
+        child: Transform.scale(
+          scale: 1 + pulse * 0.012,
+          child: Container(
             key: const ValueKey('player-artwork-frame'),
             width: size,
-            height: size,
+            height: size * 0.82,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28 * scale),
+              borderRadius: BorderRadius.circular(30 * scale),
+              border: Border.all(color: MixerTheme.panelBorder),
             ),
             child: Stack(
               fit: StackFit.expand,
@@ -675,37 +617,38 @@ class _BreathingArtwork extends StatelessWidget {
                   excludeFromSemantics: true,
                 ),
                 Positioned(
-                  top: 12 * scale,
-                  right: 12 * scale,
-                  child: _PlayerGlass(
-                    radius: 100,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10 * scale,
-                        vertical: 6 * scale,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SanctuaryIcon(
-                            SanctuarySymbol.leaf,
-                            size: 13 * scale,
-                            color: _mint,
-                          ),
-                          SizedBox(width: 5 * scale),
-                          Text(
-                            'Relax',
-                            style: _type(10 * scale, weight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
+                  top: 14 * scale,
+                  left: 14 * scale,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 11 * scale,
+                      vertical: 6 * scale,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x8C0B0A2E),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SanctuaryIcon(
+                          SanctuarySymbol.play,
+                          size: 12 * scale,
+                          color: _pearl,
+                        ),
+                        SizedBox(width: 6 * scale),
+                        Text(
+                          'Mindful session',
+                          style: _type(11 * scale, weight: FontWeight.w500),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     ),
   );
@@ -725,8 +668,11 @@ class _PlayerGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: selected ? MixerTheme.control : MixerTheme.surface,
+      color: selected ? MixerTheme.cardActive : MixerTheme.card,
       borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: selected ? MixerTheme.selectedBorder : MixerTheme.panelBorder,
+      ),
     ),
     child: child,
   );
@@ -844,15 +790,7 @@ class _PlayerOption extends StatelessWidget {
                 color: selected ? _mint : _mist,
               ),
               SizedBox(width: 7 * scale),
-              Text(
-                label,
-                style: _type(12 * scale, weight: FontWeight.w500).copyWith(
-                  decoration: selected
-                      ? TextDecoration.underline
-                      : TextDecoration.none,
-                  decorationThickness: 2,
-                ),
-              ),
+              Text(label, style: _type(12 * scale, weight: FontWeight.w500)),
             ],
           ),
         ),

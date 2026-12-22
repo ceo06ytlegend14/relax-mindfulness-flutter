@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:relax_mindfulness/components/mixer_waveform.dart';
 import 'package:relax_mindfulness/components/mixer_artwork.dart';
 import 'package:relax_mindfulness/components/sanctuary_components.dart';
 import 'package:relax_mindfulness/components/sanctuary_icon.dart';
@@ -147,6 +146,13 @@ class SoundsScreen extends StatelessWidget {
     );
   }
 
+  static String _playingSummary(MixerController mixer) {
+    final layers = mixer.levels.values.where((volume) => volume > 0).length;
+    if (layers == 0) return 'Pick a few sounds to begin';
+    final noun = layers == 1 ? 'sound' : 'sounds';
+    return mixer.isPlaying ? '$layers playing' : '$layers $noun in your mix';
+  }
+
   @override
   Widget build(BuildContext context) => Consumer2<AppState, MixerController>(
     builder: (context, state, mixer, _) => LayoutBuilder(
@@ -202,39 +208,13 @@ class SoundsScreen extends StatelessWidget {
                                 tracking: -1.5 * s,
                               ),
                             ),
-                            SizedBox(height: 8 * s),
-                            Row(
-                              children: [
-                                Text(
-                                  'AMBIENT SOUND MIXER',
-                                  style: metrics.text(
-                                    17,
-                                    color: const Color(0xFF80E5D2),
-                                    weight: FontWeight.w600,
-                                    tracking: 2.8 * s,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 8 * s),
+                            SizedBox(height: 6 * s),
                             Text(
-                              'Build Your Environment',
-                              style: metrics.text(
-                                44,
-                                weight: FontWeight.w700,
-                                height: 1.15,
-                                tracking: -0.7 * s,
-                              ),
+                              _playingSummary(mixer),
+                              key: const ValueKey('mixer-summary'),
+                              style: metrics.text(22, color: MixerTheme.muted),
                             ),
-                            SizedBox(height: 8 * s),
-                            Text(
-                              'Layer natural sounds for work, study, or sleep',
-                              style: metrics.text(
-                                22,
-                                color: const Color(0xFFB9D0D5),
-                              ),
-                            ),
-                            SizedBox(height: 24 * s),
+                            SizedBox(height: 26 * s),
                             _masterControls(context, state, mixer, metrics),
                             if (mixer.hasPlaybackError)
                               Padding(
@@ -251,21 +231,12 @@ class SoundsScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            SizedBox(
-                              height: 44 * s,
-                              width: double.infinity,
-                              child: MixerWaveform(
-                                playing:
-                                    mixer.isPlaying && !state.isBackgroundMode,
-                              ),
+                            SizedBox(height: 26 * s),
+                            Text(
+                              'Mixes for you',
+                              style: metrics.text(28, weight: FontWeight.w700),
                             ),
-                            _LibraryScope(mixer: mixer, metrics: metrics),
-                            SizedBox(height: 18 * s),
-                            MixerSectionHeading(
-                              'CURATED ONE-TAP MIXES',
-                              metrics: metrics,
-                            ),
-                            SizedBox(height: 12 * s),
+                            SizedBox(height: 14 * s),
                           ],
                         ),
                       ),
@@ -336,14 +307,14 @@ class SoundsScreen extends StatelessWidget {
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(
                         29 * s,
-                        18 * s,
+                        30 * s,
                         29 * s,
                         14 * s,
                       ),
                       sliver: SliverToBoxAdapter(
-                        child: MixerSectionHeading(
-                          'SOUND CATEGORY TRAY',
-                          metrics: metrics,
+                        child: Text(
+                          'All sounds',
+                          style: metrics.text(28, weight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -396,7 +367,13 @@ class SoundsScreen extends StatelessWidget {
                       ),
                     ),
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(29 * s, 18 * s, 29 * s, 0),
+                      padding: EdgeInsets.fromLTRB(29 * s, 10 * s, 29 * s, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: _LibraryScope(mixer: mixer, metrics: metrics),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(29 * s, 14 * s, 29 * s, 0),
                       sliver: tracks.isEmpty
                           ? SliverToBoxAdapter(
                               child: _emptyFavorites(mixer, metrics),
@@ -404,7 +381,7 @@ class SoundsScreen extends StatelessWidget {
                           : SliverList(
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) => Padding(
-                                  padding: EdgeInsets.only(bottom: 16 * s),
+                                  padding: EdgeInsets.only(bottom: 10 * s),
                                   child: _TrackCard(
                                     key: ValueKey(
                                       'track-${tracks[index].name}',
@@ -518,18 +495,15 @@ class SoundsScreen extends StatelessWidget {
                   child: Container(
                     width: 70 * s,
                     height: 70 * s,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: MixerTheme.control,
-                    ),
+                    decoration: accentDecoration(glow: false),
                     child: Icon(
                       mixer.isPreparing
                           ? CupertinoIcons.xmark
                           : mixer.isPlaying
                           ? CupertinoIcons.pause_fill
                           : CupertinoIcons.play_fill,
-                      color: MixerTheme.mintLight,
-                      size: 34 * s,
+                      color: MixerTheme.onPrimary,
+                      size: 32 * s,
                     ),
                   ),
                 ),
@@ -597,16 +571,13 @@ class SoundsScreen extends StatelessWidget {
                   horizontal: 22 * s,
                   vertical: 13 * s,
                 ),
-                decoration: BoxDecoration(
-                  color: MixerTheme.primary,
-                  borderRadius: BorderRadius.circular(34 * s),
-                ),
+                decoration: accentDecoration(glow: false),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       CupertinoIcons.bookmark,
-                      color: const Color(0xFF00554F),
+                      color: MixerTheme.onPrimary,
                       size: 24 * s,
                     ),
                     SizedBox(width: 8 * s),
@@ -614,7 +585,7 @@ class SoundsScreen extends StatelessWidget {
                       'Save',
                       style: metrics.text(
                         22,
-                        color: const Color(0xFF004D48),
+                        color: MixerTheme.onPrimary,
                         weight: FontWeight.w600,
                       ),
                     ),
@@ -786,7 +757,7 @@ class _VibeSetDetails extends StatelessWidget {
             key: const ValueKey('vibe-set-purpose'),
             style: metrics.text(
               18,
-              color: MixerTheme.primary,
+              color: MixerTheme.mint,
               weight: FontWeight.w600,
             ),
           ),
@@ -957,7 +928,7 @@ class _MixChip extends StatelessWidget {
               label,
               style: metrics.text(
                 19,
-                color: selected ? MixerTheme.text : MixerTheme.muted,
+                color: selected ? MixerTheme.onPrimary : MixerTheme.muted,
                 weight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
@@ -1023,7 +994,7 @@ class _CategoryChip extends StatelessWidget {
                 SanctuaryIcon(
                   symbol,
                   size: math.max(15.0, 22 * s),
-                  color: selected ? MixerTheme.primary : MixerTheme.muted,
+                  color: selected ? MixerTheme.onPrimary : MixerTheme.muted,
                 ),
                 SizedBox(width: 7 * s),
                 Flexible(
@@ -1034,7 +1005,7 @@ class _CategoryChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: metrics.text(
                       21,
-                      color: selected ? MixerTheme.text : MixerTheme.muted,
+                      color: selected ? MixerTheme.onPrimary : MixerTheme.muted,
                       weight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
@@ -1088,9 +1059,10 @@ class _TrackCard extends StatelessWidget {
           state.toggleFavoriteSound(track.name);
         },
         child: _MotionAwareTrackSize(
-          child: MixerSurface(
-            metrics: metrics,
-            active: selected,
+          child: Container(
+            decoration: selected
+                ? panelDecoration(radius: 26 * s, selected: true)
+                : const BoxDecoration(),
             padding: EdgeInsets.symmetric(
               horizontal: 14 * s,
               vertical: verticalPadding * s,
@@ -1100,7 +1072,7 @@ class _TrackCard extends StatelessWidget {
                 Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(16 * s),
+                      borderRadius: BorderRadius.circular(20 * s),
                       child: Container(
                         width: thumbWidth,
                         height: thumbHeight,
@@ -1127,10 +1099,8 @@ class _TrackCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: metrics.text(
-                              selected ? 30 : 28,
-                              color: selected
-                                  ? MixerTheme.mintLight
-                                  : MixerTheme.text,
+                              28,
+                              color: MixerTheme.text,
                               weight: FontWeight.w600,
                               tracking: -0.7 * s,
                             ),
@@ -1211,29 +1181,7 @@ class _TrackCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    SizedBox(width: 12 * s),
-                    Container(
-                      width: math.max(38.0, 96 * s),
-                      padding: EdgeInsets.symmetric(vertical: 10 * s),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? MixerTheme.control
-                            : MixerTheme.surface,
-                        borderRadius: BorderRadius.circular(28 * s),
-                      ),
-                      child: Text(
-                        '${(volume * 100).round()}%',
-                        textAlign: TextAlign.center,
-                        style: metrics.text(
-                          24,
-                          color: selected
-                              ? const Color(0xFF74F9DA)
-                              : MixerTheme.muted,
-                          weight: selected ? FontWeight.w600 : FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 6 * s),
+                    SizedBox(width: 8 * s),
                     CupertinoButton(
                       key: ValueKey('options-${track.name}'),
                       padding: EdgeInsets.zero,
@@ -1256,7 +1204,7 @@ class _TrackCard extends StatelessWidget {
                                   horizontal: 1.5,
                                 ),
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFFB0D3D4),
+                                  color: MixerTheme.muted,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -1280,8 +1228,8 @@ class _TrackCard extends StatelessWidget {
                             child: CupertinoSwitch(
                               key: ValueKey('toggle-${track.name}'),
                               value: selected,
-                              activeColor: MixerTheme.mint,
-                              trackColor: const Color(0xFF3C536F),
+                              activeColor: MixerTheme.primary,
+                              trackColor: const Color(0xFF2E3266),
                               thumbColor: Colors.white,
                               onChanged: canToggle
                                   ? (_) => mixer.toggleTrack(track.name)
@@ -1303,7 +1251,7 @@ class _TrackCard extends StatelessWidget {
                       children: [
                         Icon(
                           CupertinoIcons.volume_down,
-                          color: const Color(0xFF91B5D2),
+                          color: MixerTheme.muted,
                           size: 26 * s,
                         ),
                         SizedBox(width: 14 * s),
@@ -1315,8 +1263,8 @@ class _TrackCard extends StatelessWidget {
                               child: SliderTheme(
                                 data: SliderThemeData(
                                   trackHeight: 6 * s,
-                                  activeTrackColor: MixerTheme.mint,
-                                  inactiveTrackColor: MixerTheme.border,
+                                  activeTrackColor: MixerTheme.primary,
+                                  inactiveTrackColor: const Color(0xFF2E3266),
                                   thumbColor: Colors.white,
                                   overlayColor: MixerTheme.mint.withOpacity(
                                     0.15,
@@ -1342,7 +1290,19 @@ class _TrackCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(width: 14 * s),
+                        SizedBox(width: 10 * s),
+                        SizedBox(
+                          width: math.max(36.0, 70 * s),
+                          child: Text(
+                            '${(volume * 100).round()}%',
+                            textAlign: TextAlign.end,
+                            style: metrics.text(
+                              21,
+                              color: MixerTheme.mint,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),

@@ -330,7 +330,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                 },
                                 backgroundColor: MixerTheme.navigation,
                                 border: null,
-                                activeColor: MixerTheme.mintLight,
+                                activeColor: MixerTheme.mint,
                                 inactiveColor: MixerTheme.muted,
                                 iconSize: 24,
                                 height: navHeight,

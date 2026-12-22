@@ -314,7 +314,7 @@ class _BreatheScreenState extends State<BreatheScreen>
                     children: [
                       SanctuaryIcon(
                         _running ? SanctuarySymbol.pause : SanctuarySymbol.play,
-                        color: MixerTheme.background,
+                        color: MixerTheme.onPrimary,
                         size: 18,
                       ),
                       const SizedBox(width: 10),
@@ -408,10 +408,7 @@ class _Choice extends StatelessWidget {
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: selected ? MixerTheme.onPrimary : MixerTheme.text,
-            decoration: selected
-                ? TextDecoration.underline
-                : TextDecoration.none,
-            decorationThickness: 2,
+            decoration: TextDecoration.none,
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:relax_mindfulness/components/sanctuary_components.dart';
 import 'package:relax_mindfulness/components/sanctuary_icon.dart';
+import 'package:relax_mindfulness/components/sleep_timer_sheet.dart';
 import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
@@ -32,14 +33,22 @@ class _SleepScreenState extends State<SleepScreen> {
   ];
 
   Future<void> _showTimerPicker() async {
-    final duration = await showCupertinoModalPopup<Duration>(
-      context: context,
-      builder: (context) =>
-          _SleepTimerSheet(initialDuration: _selectedDuration),
+    final app = context.read<AppState>();
+    final choice = await showSleepTimerSheet(
+      context,
+      initialMinutes: _selectedDuration.inMinutes,
+      running: app.isSleepTimerRunning,
     );
-    if (!mounted || duration == null || duration.inMinutes <= 0) return;
-    setState(() => _selectedDuration = duration);
-    context.read<AppState>().startSleepTimer(duration.inMinutes);
+    if (!mounted) return;
+    switch (choice) {
+      case StartSleepTimer(:final minutes):
+        setState(() => _selectedDuration = Duration(minutes: minutes));
+        app.startSleepTimer(minutes);
+      case TurnOffSleepTimer():
+        app.cancelSleepTimer();
+      case null:
+        break;
+    }
   }
 
   void _playSoundscape(SleepSoundscape soundscape) {
@@ -742,7 +751,7 @@ class _OceanJourney extends StatelessWidget {
                             width: math.max(36.0, m.space(46)),
                             height: math.max(36.0, m.space(46)),
                             decoration: BoxDecoration(
-                              color: const Color(0xF20D223C),
+                              color: const Color(0xE62B2D66),
                               shape: BoxShape.circle,
                             ),
                             child: Center(
@@ -937,7 +946,7 @@ class _ContinueListening extends StatelessWidget {
                             value: progress,
                             minHeight: 4,
                             color: SanctuaryPalette.mint,
-                            backgroundColor: const Color(0xFF2C456B),
+                            backgroundColor: const Color(0xFF2E3266),
                           ),
                         ),
                       ),
@@ -1162,8 +1171,8 @@ class _QuickTrack extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: active
-                      ? const [Color(0xFF1D7C8C), Color(0xFF163A65)]
-                      : const [Color(0xFF365685), Color(0xFF192F54)],
+                      ? const [Color(0xFF5B5EF0), Color(0xFF2B2D66)]
+                      : const [Color(0xFF34367A), Color(0xFF1A1B46)],
                 ),
                 border: Border.all(
                   color:
@@ -1258,12 +1267,7 @@ class _StoryFilter extends StatelessWidget {
                 color: selected ? Colors.white : SanctuaryPalette.mist,
                 weight: selected ? FontWeight.w600 : FontWeight.w400,
               )
-              .copyWith(
-                decoration: selected
-                    ? TextDecoration.underline
-                    : TextDecoration.none,
-                decorationThickness: 2,
-              ),
+              .copyWith(decoration: TextDecoration.none),
         ),
       ),
     ),
@@ -1358,7 +1362,7 @@ class _StoryCard extends StatelessWidget {
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: SanctuaryPalette.navyControl,
+                  color: MixerTheme.softControl,
                 ),
                 child: SanctuaryIcon(
                   playing ? SanctuarySymbol.pause : SanctuarySymbol.play,
@@ -1410,91 +1414,6 @@ class _EmptyStories extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
-}
-
-class _SleepTimerSheet extends StatefulWidget {
-  const _SleepTimerSheet({required this.initialDuration});
-  final Duration initialDuration;
-
-  @override
-  State<_SleepTimerSheet> createState() => _SleepTimerSheetState();
-}
-
-class _SleepTimerSheetState extends State<_SleepTimerSheet> {
-  late Duration _duration = widget.initialDuration;
-
-  @override
-  Widget build(BuildContext context) => CupertinoTheme(
-    data: const CupertinoThemeData(
-      brightness: Brightness.dark,
-      primaryColor: SanctuaryPalette.gold,
-    ),
-    child: Container(
-      color: SanctuaryPalette.navySurface,
-      height: 340 + MediaQuery.paddingOf(context).bottom,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                CupertinoButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(color: SanctuaryPalette.mist),
-                  ),
-                ),
-                const Text(
-                  'Sleep Auto-Fade',
-                  style: TextStyle(
-                    fontFamily: 'MixerSans',
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-                CupertinoButton(
-                  key: const ValueKey('confirm-sleep-timer'),
-                  onPressed: _duration.inMinutes > 0
-                      ? () => Navigator.pop(context, _duration)
-                      : null,
-                  child: const Text(
-                    'Set',
-                    style: TextStyle(color: SanctuaryPalette.gold),
-                  ),
-                ),
-              ],
-            ),
-            Expanded(
-              child: CupertinoTimerPicker(
-                mode: CupertinoTimerPickerMode.hm,
-                initialTimerDuration: widget.initialDuration,
-                onTimerDurationChanged: (duration) =>
-                    setState(() => _duration = duration),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
-              child: Text(
-                'Ambient sounds fade during the final 30 seconds.\nAll audio stops when the timer ends.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'MixerSans',
-                  fontSize: 13,
-                  height: 1.4,
-                  color: SanctuaryPalette.mist,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     ),
   );
 }

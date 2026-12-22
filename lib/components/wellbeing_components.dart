@@ -206,9 +206,10 @@ class WellbeingStat extends StatelessWidget {
       Text(
         value,
         style: const TextStyle(
-          fontFamily: 'SanctuarySerif',
+          fontFamily: MixerTheme.font,
+          fontWeight: FontWeight.w700,
           color: MixerTheme.text,
-          fontSize: 34,
+          fontSize: 28,
           height: 1.1,
         ),
       ),

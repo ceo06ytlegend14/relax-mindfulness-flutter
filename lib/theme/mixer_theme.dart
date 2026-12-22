@@ -8,24 +8,30 @@ abstract final class MixerTheme {
   static const background = Color(0xFF02132C);
   static const surface = Color(0xFF122945);
   // Panel system: slate panels with a soft hairline border.
-  static const card = Color(0xF0111A2B);
-  static const cardActive = Color(0xFF1B2538);
-  static const panelBorder = Color(0x14FFFFFF);
-  static const selectedBorder = Color(0x8CC9CCFF);
-  static const pill = Color(0xFF0E1522);
+  static const card = Color(0xD9151A3E);
+  static const cardActive = Color(0xFF20245A);
+  static const panelBorder = Color(0x1FA9ACFF);
+  static const selectedBorder = Color(0xB38C8FFF);
+  static const pill = Color(0xCC12163A);
   static const divider = Color(0x0FFFFFFF);
   static const surfaceActive = Color(0xFF193853);
   static const action = Color(0xFF0D223C);
   static const quiet = Color(0xFF0A1D34);
   static const control = Color(0xFF223F5C);
-  static const navigation = Color(0xED122945);
-  static const navigationSelected = Color(0xFF2A4664);
+  static const navigation = Color(0xEB16173F);
+  static const navigationSelected = Color(0xFF2B2D66);
+
+  /// Round icon buttons and quiet pills in the violet look. The pinned
+  /// [control] colour stays for the shared HTML preview palette.
+  static const softControl = Color(0xFF2B2D66);
   // Soft lavender accent for buttons, sliders, switches and highlights.
-  static const primary = Color(0xFFC9CCFF);
-  static const onPrimary = Color(0xFF0B1220);
+  static const primary = Color(0xFF5B5EF0);
+  static const onPrimary = Color(0xFFFFFFFF);
   static const heading = Color(0xFFB9C5DD);
-  static const mint = Color(0xFFB9BEFF);
-  static const mintLight = Color(0xFFD9DCFF);
+  static const primaryDeep = Color(0xFF7A4DE8);
+  static const primaryGlow = Color(0x665B5EF0);
+  static const mint = Color(0xFFA9ABFF);
+  static const mintLight = Color(0xFFCDCEFF);
   static const text = Color(0xFFF5FAFA);
   static const muted = Color(0xFFB9C5DD);
   static const border = Color(0xFF304B68);
@@ -85,7 +91,7 @@ class MixerSurface extends StatelessWidget {
   );
 }
 
-/// A slate panel with a soft hairline; selected panels get a lavender edge.
+/// An indigo panel with a soft hairline; selected panels get a violet edge.
 BoxDecoration panelDecoration({double radius = 22, bool selected = false}) =>
     BoxDecoration(
       color: selected ? MixerTheme.cardActive : MixerTheme.card,
@@ -95,10 +101,32 @@ BoxDecoration panelDecoration({double radius = 22, bool selected = false}) =>
       ),
     );
 
-/// A pill in a selector row; the chosen pill is lighter with a lavender edge.
+/// The main call-to-action: a blue-violet gradient with a soft glow beneath.
+/// White text keeps at least 4.5:1 contrast across the whole gradient.
+BoxDecoration accentDecoration({double radius = 100, bool glow = true}) =>
+    BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: const LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [MixerTheme.primary, MixerTheme.primaryDeep],
+      ),
+      boxShadow: glow
+          ? const [
+              BoxShadow(
+                color: MixerTheme.primaryGlow,
+                blurRadius: 22,
+                offset: Offset(0, 6),
+              ),
+            ]
+          : null,
+    );
+
+/// A pill in a selector row; the chosen pill is filled with the violet accent.
+/// Put [MixerTheme.onPrimary] content on a selected pill.
 BoxDecoration pillDecoration({double radius = 14, bool selected = false}) =>
     BoxDecoration(
-      color: selected ? MixerTheme.cardActive : MixerTheme.pill,
+      color: selected ? MixerTheme.primary : MixerTheme.pill,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
         color: selected ? MixerTheme.selectedBorder : MixerTheme.panelBorder,

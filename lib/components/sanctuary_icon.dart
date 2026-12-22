@@ -139,29 +139,24 @@ class _SanctuaryIconPainter extends CustomPainter {
           );
         }
       case SanctuarySymbol.meditate:
-        canvas.drawCircle(const Offset(16, 5), 2.6, paint);
+        // A lotus: one tall petal, two side petals, two low outer petals.
         canvas.drawPath(
           Path()
-            ..moveTo(6, 18)
-            ..lineTo(11, 14)
-            ..lineTo(13, 10)
-            ..lineTo(19, 10)
-            ..lineTo(21, 14)
-            ..lineTo(26, 18)
-            ..moveTo(14, 13)
-            ..lineTo(13, 20)
-            ..lineTo(5, 26)
-            ..lineTo(27, 26)
-            ..lineTo(19, 20)
-            ..lineTo(18, 13)
-            ..moveTo(13, 20)
-            ..lineTo(8, 22)
-            ..lineTo(3, 23)
-            ..moveTo(19, 20)
-            ..lineTo(24, 22)
-            ..lineTo(29, 23)
-            ..moveTo(11, 29)
-            ..lineTo(21, 29),
+            ..moveTo(16, 25)
+            ..quadraticBezierTo(9.5, 16, 16, 6)
+            ..quadraticBezierTo(22.5, 16, 16, 25)
+            ..moveTo(15, 25)
+            ..quadraticBezierTo(6, 23, 6.5, 12.5)
+            ..quadraticBezierTo(11, 13.5, 13.5, 17)
+            ..moveTo(17, 25)
+            ..quadraticBezierTo(26, 23, 25.5, 12.5)
+            ..quadraticBezierTo(21, 13.5, 18.5, 17)
+            ..moveTo(14, 25.5)
+            ..quadraticBezierTo(5, 26, 2, 19)
+            ..quadraticBezierTo(5.5, 18.5, 8, 20)
+            ..moveTo(18, 25.5)
+            ..quadraticBezierTo(27, 26, 30, 19)
+            ..quadraticBezierTo(26.5, 18.5, 24, 20),
           paint,
         );
       case SanctuarySymbol.sleep:

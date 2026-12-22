@@ -50,12 +50,14 @@ class SanctuaryMetrics {
     decoration: TextDecoration.none,
   );
 
+  /// Display headings. The app now uses one clean sans family everywhere;
+  /// sizes are scaled for its larger letters.
   TextStyle serif(double size, {double min = 19}) => TextStyle(
-    fontFamily: 'SanctuarySerif',
-    fontSize: font(size, min: min),
-    fontWeight: FontWeight.w600,
-    height: 1.06,
-    letterSpacing: -0.6 * scale,
+    fontFamily: MixerTheme.font,
+    fontSize: font(size * 0.78, min: min * 0.85),
+    fontWeight: FontWeight.w700,
+    height: 1.12,
+    letterSpacing: -0.4 * scale,
     color: SanctuaryPalette.cream,
     decoration: TextDecoration.none,
   );
@@ -68,6 +70,7 @@ class SanctuaryBackground extends StatelessWidget {
 
   static const asset = 'assets/images/sleep/night_sky.webp';
   static const referenceHeight = 620.0;
+  static const hillsHeight = 520.0;
 
   final Widget child;
 
@@ -95,12 +98,136 @@ class SanctuaryBackground extends StatelessWidget {
                 ),
               ),
             ),
+            // A deep indigo wash over the sky, then soft drawn hills at the
+            // foot of the page. Both are static and never take touches.
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x664B3BE0),
+                        Color(0x40302099),
+                        Color(0x66281A9A),
+                      ],
+                      stops: [0, 0.55, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: (constraints.maxWidth - width) / 2,
+              width: width,
+              bottom: 0,
+              height: metrics.space(hillsHeight),
+              child: const IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: SanctuaryHillsPainter()),
+                ),
+              ),
+            ),
             child,
           ],
         );
       },
     ),
   );
+}
+
+/// Layered hill silhouettes with a few pines, drawn in code so they stay
+/// sharp at any size and add no image files.
+class SanctuaryHillsPainter extends CustomPainter {
+  const SanctuaryHillsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Path ridge(List<double> ys) {
+      final path = Path()..moveTo(0, h);
+      final step = w / (ys.length - 1);
+      path.lineTo(0, h * ys.first);
+      for (var i = 1; i < ys.length; i++) {
+        final x0 = step * (i - 1), x1 = step * i;
+        path.cubicTo(
+          x0 + step / 2,
+          h * ys[i - 1],
+          x1 - step / 2,
+          h * ys[i],
+          x1,
+          h * ys[i],
+        );
+      }
+      return path
+        ..lineTo(w, h)
+        ..close();
+    }
+
+    void pines(Paint paint, List<(double, double, double)> trees) {
+      for (final (x, base, tall) in trees) {
+        final cx = w * x, by = h * base, th = h * tall;
+        canvas.drawPath(
+          Path()
+            ..moveTo(cx, by - th)
+            ..lineTo(cx + th * 0.22, by)
+            ..lineTo(cx - th * 0.22, by)
+            ..close(),
+          paint,
+        );
+      }
+    }
+
+    // Two soft ribbons of violet light flowing behind the hills.
+    for (final (y, alpha, lift) in const [
+      (0.30, 0x55, 0.10),
+      (0.40, 0x33, -0.08),
+    ]) {
+      final band = Path()
+        ..moveTo(0, h * (y + 0.12))
+        ..cubicTo(w * 0.3, h * (y - lift), w * 0.6, h * (y + 0.16), w, h * y)
+        ..lineTo(w, h * (y + 0.10))
+        ..cubicTo(
+          w * 0.6,
+          h * (y + 0.26),
+          w * 0.3,
+          h * (y + 0.04 - lift),
+          0,
+          h * (y + 0.22),
+        )
+        ..close();
+      canvas.drawPath(
+        band,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Color.fromARGB(0, 120, 110, 255),
+              Color.fromARGB(alpha, 130, 110, 255),
+              Color.fromARGB(alpha ~/ 2, 90, 140, 255),
+            ],
+          ).createShader(Offset.zero & size)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+    }
+
+    final far = Paint()..color = const Color(0x2E6A5CFF);
+    final mid = Paint()..color = const Color(0x4D2A2275);
+    final near = Paint()..color = const Color(0xCC0C0B2E);
+    canvas.drawPath(ridge([0.42, 0.30, 0.46, 0.26, 0.40, 0.34, 0.48]), far);
+    canvas.drawPath(ridge([0.62, 0.52, 0.60, 0.48, 0.58, 0.50]), mid);
+    pines(mid, [(0.08, 0.6, 0.16), (0.12, 0.61, 0.11), (0.86, 0.56, 0.17)]);
+    canvas.drawPath(ridge([0.82, 0.74, 0.80, 0.72, 0.78]), near);
+    pines(near, [
+      (0.04, 0.82, 0.22),
+      (0.09, 0.81, 0.15),
+      (0.91, 0.77, 0.24),
+      (0.96, 0.78, 0.16),
+    ]);
+  }
+
+  @override
+  bool shouldRepaint(SanctuaryHillsPainter oldDelegate) => false;
 }
 
 /// Preserve Cupertino navigation, safe areas and scrolling while exposing the
@@ -224,10 +351,12 @@ class SanctuaryPillButton extends StatelessWidget {
             horizontal: metrics.space(gold ? 30 : 26),
             vertical: metrics.space(11),
           ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(100),
-            color: quiet ? SanctuaryPalette.navyControl : color,
-          ),
+          decoration: quiet || gold
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(100),
+                  color: quiet ? MixerTheme.softControl : color,
+                )
+              : accentDecoration(),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
