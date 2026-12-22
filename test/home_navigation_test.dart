@@ -11,6 +11,7 @@ import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
 import 'package:relax_mindfulness/screens/home_screen.dart';
+import 'package:relax_mindfulness/theme/mixer_theme.dart';
 
 import 'support/fake_mixer_app_state.dart';
 import 'support/shared_background.dart';
@@ -104,28 +105,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home groups content with matte fills, not borders or glow', (
+  testWidgets('Home shortcuts are photo tiles and rows sit on the sky', (
     tester,
   ) async {
     await mountHome(tester, width: 390);
-    for (final name in [
-      'sounds',
-      'meditate',
-      'sleep',
-      'soundscape',
-      'wellbeing',
+    for (final (name, image) in [
+      ('sounds', 'assets/images/mixer/rain_leaves.webp'),
+      ('meditate', 'assets/images/meditate/quiet_mind.webp'),
+      ('sleep', 'assets/images/sleep/ocean_waves.webp'),
     ]) {
+      final tile = find.byKey(ValueKey('home-surface-$name'));
+      expect(tester.widget(tile), isA<ClipRRect>());
+      final photo = tester.widget<Image>(
+        find.descendant(of: tile, matching: find.byType(Image)),
+      );
+      expect((photo.image as AssetImage).assetName, image);
+      // A bottom scrim keeps the label legible over the photo.
+      final scrim = find.descendant(
+        of: tile,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).gradient != null,
+        ),
+      );
+      expect(scrim, findsOneWidget);
+      // The tile stays at least 44px wide and tall, so it is easy to tap.
+      final size = tester.getSize(find.byKey(ValueKey('home-open-$name')));
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+    }
+    for (final name in ['soundscape', 'wellbeing']) {
       final panel = find.descendant(
         of: find.byKey(ValueKey('home-surface-$name')),
         matching: find.byType(DecoratedBox),
       );
       final decoration =
           tester.widget<DecoratedBox>(panel.first).decoration as BoxDecoration;
-      expect(decoration.color, isNotNull);
+      expect(decoration.color, MixerTheme.card);
       expect(decoration.border, isNull);
       expect(decoration.boxShadow, isNull);
       expect(decoration.gradient, isNull);
-      expect(decoration.borderRadius, isNotNull);
     }
     final playDisc = find.descendant(
       of: find.byKey(const ValueKey('home-mix-toggle')),

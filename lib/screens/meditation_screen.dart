@@ -617,10 +617,10 @@ class _PracticeCard extends StatelessWidget {
       child: GestureDetector(
         onLongPress: onOptions,
         child: Container(
-          padding: EdgeInsets.all(math.max(14.0, m.space(22))),
-          decoration: BoxDecoration(
-            color: playing ? MixerTheme.surfaceActive : MixerTheme.surface,
-            borderRadius: BorderRadius.circular(22),
+          padding: EdgeInsets.symmetric(vertical: math.max(14.0, m.space(22))),
+          decoration: const BoxDecoration(
+            color: MixerTheme.card,
+            border: Border(bottom: BorderSide(color: MixerTheme.divider)),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -647,7 +647,12 @@ class _PracticeCard extends StatelessWidget {
                               session.title,
                               style: m
                                   .serif(39, min: 23)
-                                  .copyWith(height: 1.08),
+                                  .copyWith(
+                                    height: 1.08,
+                                    color: playing
+                                        ? MixerTheme.mintLight
+                                        : null,
+                                  ),
                             ),
                             const SizedBox(height: 4),
                             Text(

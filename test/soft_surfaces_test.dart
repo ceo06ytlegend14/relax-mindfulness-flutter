@@ -14,13 +14,21 @@ void expectMatte(BoxDecoration decoration) {
 }
 
 void main() {
-  test('Sleep panels use tonal emphasis, not decorative rings or shadows', () {
+  test('Sleep rows sit on the sky; only emphasised controls keep a fill', () {
     final ordinary = sleepSurface();
     final emphasized = sleepSurface(glow: true);
+    final divided = sleepSurface(divided: true);
     expectMatte(ordinary);
     expectMatte(emphasized);
-    expect(ordinary.color, SanctuaryPalette.navySurface);
+    expect(ordinary.color, MixerTheme.card);
+    expect(ordinary.color!.a, 0);
     expect(emphasized.color, SanctuaryPalette.navyActive);
+    expect(divided.color, MixerTheme.card);
+    expect(divided.borderRadius, isNull);
+    expect(
+      divided.border,
+      const Border(bottom: BorderSide(color: MixerTheme.divider)),
+    );
     // Quick-control symbol outlines and playback glow are deliberately separate
     // from these panel decorations; sanctuary_screen_test covers those controls.
   });
@@ -41,7 +49,7 @@ void main() {
     }
   });
 
-  testWidgets('shared mixer surfaces are matte in both selection states', (
+  testWidgets('shared mixer rows are card-less and line up with headings', (
     tester,
   ) async {
     final metrics = MixerMetrics(390);
@@ -56,6 +64,8 @@ void main() {
             MixerSurface(
               metrics: metrics,
               active: true,
+              divided: true,
+              padding: const EdgeInsets.all(20),
               child: const SizedBox(width: 100, height: 50),
             ),
             MixerSectionHeading('YOUR SOUNDS', metrics: metrics),
@@ -77,10 +87,25 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expectMatte(decoration);
+      expect(decoration.color, MixerTheme.card);
+      expect(decoration.gradient, isNull);
+      expect(decoration.boxShadow, isNull);
       colors.add(decoration.color);
     }
-    expect(colors, [MixerTheme.surface, MixerTheme.surfaceActive]);
+    expect(colors, [MixerTheme.card, MixerTheme.card]);
+    final divided = tester.widget<MixerSurface>(find.byType(MixerSurface).last);
+    expect(divided.divided, isTrue);
+    // Side padding is dropped so content starts where section headings do;
+    // vertical rhythm is kept.
+    final inset = tester.widget<Padding>(
+      find
+          .descendant(
+            of: find.byType(MixerSurface).last,
+            matching: find.byType(Padding),
+          )
+          .first,
+    );
+    expect(inset.padding, const EdgeInsets.symmetric(vertical: 20));
     expect(
       find.descendant(
         of: find.byType(MixerSectionHeading),

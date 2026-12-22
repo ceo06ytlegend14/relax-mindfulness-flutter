@@ -101,52 +101,62 @@ class HomeScreen extends StatelessWidget {
                         style: m.text(23, color: MixerTheme.muted, height: 1.4),
                       ),
                       SizedBox(height: m.space(28)),
-                      _DailyHomeCard(
-                        metrics: m,
-                        playing: dailyPlaying,
-                        resumable:
-                            app.currentGuidedTitle == dailyMeditation.title,
-                        onPressed: () => _dailySession(app),
+                      _Rise(
+                        order: 0,
+                        child: _DailyHomeCard(
+                          metrics: m,
+                          playing: dailyPlaying,
+                          resumable:
+                              app.currentGuidedTitle == dailyMeditation.title,
+                          onPressed: () => _dailySession(app),
+                        ),
                       ),
                       SizedBox(height: m.space(30)),
                       _HomeSectionHeading('MAKE IT YOUR MOMENT', metrics: m),
                       SizedBox(height: m.space(16)),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final action in const [
-                            (
-                              AppTab.sounds,
-                              SanctuarySymbol.sounds,
-                              'Sounds',
-                              'Build a mix',
-                            ),
-                            (
-                              AppTab.meditate,
-                              SanctuarySymbol.meditate,
-                              'Meditate',
-                              'Find your focus',
-                            ),
-                            (
-                              AppTab.sleep,
-                              SanctuarySymbol.sleep,
-                              'Sleep',
-                              'Ease into rest',
-                            ),
-                          ]) ...[
-                            if (action.$1 != AppTab.sounds)
-                              SizedBox(width: m.space(14)),
-                            Expanded(
-                              child: _HomeAction(
-                                metrics: m,
-                                symbol: action.$2,
-                                label: action.$3,
-                                detail: action.$4,
-                                onPressed: () => app.setTab(action.$1),
+                      _Rise(
+                        order: 1,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final action in const [
+                              (
+                                AppTab.sounds,
+                                SanctuarySymbol.sounds,
+                                'Sounds',
+                                'Build a mix',
+                                'assets/images/mixer/rain_leaves.webp',
                               ),
-                            ),
+                              (
+                                AppTab.meditate,
+                                SanctuarySymbol.meditate,
+                                'Meditate',
+                                'Find your focus',
+                                'assets/images/meditate/quiet_mind.webp',
+                              ),
+                              (
+                                AppTab.sleep,
+                                SanctuarySymbol.sleep,
+                                'Sleep',
+                                'Ease into rest',
+                                'assets/images/sleep/ocean_waves.webp',
+                              ),
+                            ]) ...[
+                              if (action.$1 != AppTab.sounds)
+                                SizedBox(width: m.space(14)),
+                              Expanded(
+                                child: _HomeAction(
+                                  metrics: m,
+                                  symbol: action.$2,
+                                  label: action.$3,
+                                  detail: action.$4,
+                                  image: action.$5,
+                                  onPressed: () => app.setTab(action.$1),
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                       SizedBox(height: m.space(30)),
                       _HomeSectionHeading('YOUR SOUNDSCAPE', metrics: m),
@@ -257,11 +267,14 @@ class _HomeSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(metrics.space(26)),
+    decoration: const BoxDecoration(color: MixerTheme.card),
+    child: Padding(
+      // Without a card behind it, content lines up with the section headings.
+      padding: padding
+          .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr)
+          .copyWith(left: 0, right: 0),
+      child: child,
     ),
-    child: Padding(padding: padding, child: child),
   );
 }
 
@@ -409,11 +422,12 @@ class _HomeAction extends StatelessWidget {
     required this.symbol,
     required this.label,
     required this.detail,
+    required this.image,
     required this.onPressed,
   });
   final MixerMetrics metrics;
   final SanctuarySymbol symbol;
-  final String label, detail;
+  final String label, detail, image;
   final VoidCallback onPressed;
 
   @override
@@ -426,35 +440,93 @@ class _HomeAction extends StatelessWidget {
         HapticFeedback.selectionClick();
         onPressed();
       },
-      child: _HomeSurface(
+      // A photo tile: the scene sets the mood, the scrim keeps text legible.
+      child: ClipRRect(
         key: ValueKey('home-surface-${label.toLowerCase()}'),
-        metrics: m,
-        color: _HomeStyle.action,
-        padding: EdgeInsets.symmetric(
-          horizontal: m.space(8),
-          vertical: m.space(23),
-        ),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
+        borderRadius: BorderRadius.circular(math.max(16.0, m.space(24))),
+        child: AspectRatio(
+          aspectRatio: 0.78,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              SanctuaryIcon(
-                symbol,
-                size: math.max(27.0, m.space(43)),
-                color: MixerTheme.mintLight,
+              Image.asset(image, fit: BoxFit.cover, excludeFromSemantics: true),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x1402132C), Color(0xE602132C)],
+                    stops: [0.25, 1],
+                  ),
+                ),
               ),
-              SizedBox(height: m.space(14)),
-              Text(label, style: m.text(25, weight: FontWeight.w600)),
-              SizedBox(height: m.space(6)),
-              Text(
-                detail,
-                style: m.text(19, color: MixerTheme.muted),
-                textAlign: TextAlign.center,
+              Padding(
+                padding: EdgeInsets.all(math.max(10.0, m.space(16))),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(math.max(7.0, m.space(10))),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0x5202132C),
+                      ),
+                      child: SanctuaryIcon(
+                        symbol,
+                        size: math.max(18.0, m.space(28)),
+                        color: MixerTheme.mintLight,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: m.text(25, weight: FontWeight.w600),
+                    ),
+                    SizedBox(height: m.space(2)),
+                    Text(
+                      detail,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: m.text(18, color: const Color(0xFFD5DEEC)),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Fades and lifts a section into place once; instant when motion is reduced.
+class _Rise extends StatelessWidget {
+  const _Rise({required this.order, required this.child});
+  final int order;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 420 + order * 90),
+      curve: Interval(
+        (order * 90) / (420 + order * 90),
+        1,
+        curve: Curves.easeOutCubic,
+      ),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 14),
+          child: child,
+        ),
+      ),
+      child: child,
     );
   }
 }

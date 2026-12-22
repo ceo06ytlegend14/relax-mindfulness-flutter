@@ -74,7 +74,7 @@ class GlassCard extends StatelessWidget {
       margin: margin,
       padding: effectivePadding,
       decoration: BoxDecoration(
-        color: backgroundColor ?? MixerTheme.surface,
+        color: backgroundColor ?? MixerTheme.card,
         borderRadius: BorderRadius.circular(effectiveRadius),
       ),
       child: child,

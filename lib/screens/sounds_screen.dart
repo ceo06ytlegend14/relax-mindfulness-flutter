@@ -1080,6 +1080,7 @@ class _TrackCard extends StatelessWidget {
           child: MixerSurface(
             metrics: metrics,
             active: selected,
+            divided: true,
             padding: EdgeInsets.symmetric(
               horizontal: 14 * s,
               vertical: verticalPadding * s,
@@ -1117,6 +1118,9 @@ class _TrackCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: metrics.text(
                               selected ? 30 : 28,
+                              color: selected
+                                  ? MixerTheme.mintLight
+                                  : MixerTheme.text,
                               weight: FontWeight.w600,
                               tracking: -0.7 * s,
                             ),

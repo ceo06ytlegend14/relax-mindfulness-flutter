@@ -102,7 +102,7 @@ class WellbeingSurface extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: MixerTheme.surface,
+      color: MixerTheme.card,
       borderRadius: BorderRadius.circular(24),
     ),
     child: child,

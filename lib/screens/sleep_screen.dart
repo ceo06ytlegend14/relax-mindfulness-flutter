@@ -1293,8 +1293,8 @@ class _StoryCard extends StatelessWidget {
     final m = metrics;
     return Container(
       key: ValueKey('story-${story.id}'),
-      padding: EdgeInsets.all(m.space(14)),
-      decoration: sleepSurface(radius: m.space(20)),
+      padding: EdgeInsets.symmetric(vertical: m.space(14)),
+      decoration: sleepSurface(divided: true),
       child: Row(
         children: [
           ClipRRect(

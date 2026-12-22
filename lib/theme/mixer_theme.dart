@@ -7,6 +7,10 @@ import 'package:flutter/material.dart';
 abstract final class MixerTheme {
   static const background = Color(0xFF02132C);
   static const surface = Color(0xFF122945);
+  // Content cards: transparent so items sit directly on the sky.
+  static const card = Color(0x00000000);
+  // Hairline that separates card-less list rows.
+  static const divider = Color(0x17FFFFFF);
   static const surfaceActive = Color(0xFF193853);
   static const action = Color(0xFF0D223C);
   static const quiet = Color(0xFF0A1D34);
@@ -58,6 +62,7 @@ class MixerSurface extends StatelessWidget {
     this.active = false,
     this.radius = 26,
     this.padding = EdgeInsets.zero,
+    this.divided = false,
     super.key,
   });
 
@@ -67,14 +72,25 @@ class MixerSurface extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
 
+  /// Draws a hairline under the row, for lists without card backgrounds.
+  final bool divided;
+
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: active ? MixerTheme.surfaceActive : MixerTheme.surface,
-      borderRadius: BorderRadius.circular(radius * metrics.scale),
-    ),
-    child: Padding(padding: padding, child: child),
-  );
+  Widget build(BuildContext context) {
+    // Without a card behind it, content lines up with the section headings.
+    final inset = padding
+        .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr)
+        .copyWith(left: 0, right: 0);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: MixerTheme.card,
+        border: divided
+            ? const Border(bottom: BorderSide(color: MixerTheme.divider))
+            : null,
+      ),
+      child: Padding(padding: inset, child: child),
+    );
+  }
 }
 
 class MixerSectionHeading extends StatelessWidget {
