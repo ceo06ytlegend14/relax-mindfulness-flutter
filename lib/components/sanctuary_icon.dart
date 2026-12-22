@@ -32,6 +32,10 @@ enum SanctuarySymbol {
   heart,
   heartFill,
   book,
+  focus,
+  pin,
+  route,
+  sparkle,
 }
 
 class SanctuaryIcon extends StatelessWidget {
@@ -452,6 +456,45 @@ class _SanctuaryIconPainter extends CustomPainter {
             ..cubicTo(20, 25, 25, 24, 30, 27)
             ..lineTo(30, 6)
             ..cubicTo(26, 3, 20, 3, 16, 7),
+          paint,
+        );
+      case SanctuarySymbol.focus:
+        canvas.drawCircle(const Offset(16, 16), 12, paint);
+        canvas.drawCircle(const Offset(16, 16), 5, paint);
+      case SanctuarySymbol.pin:
+        canvas.drawPath(
+          Path()
+            ..moveTo(16, 29)
+            ..cubicTo(6, 19, 5, 15, 5, 12)
+            ..cubicTo(5, 6, 10, 2.5, 16, 2.5)
+            ..cubicTo(22, 2.5, 27, 6, 27, 12)
+            ..cubicTo(27, 15, 26, 19, 16, 29)
+            ..close(),
+          paint,
+        );
+        canvas.drawCircle(const Offset(16, 12), 4, paint);
+      case SanctuarySymbol.route:
+        canvas.drawCircle(const Offset(6, 25), 3, paint);
+        canvas.drawCircle(const Offset(26, 7), 3, paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(9, 25)
+            ..lineTo(20, 25)
+            ..cubicTo(26, 25, 26, 16, 20, 16)
+            ..lineTo(12, 16)
+            ..cubicTo(6, 16, 6, 7, 12, 7)
+            ..lineTo(23, 7),
+          paint,
+        );
+      case SanctuarySymbol.sparkle:
+        canvas.drawPath(
+          Path()
+            ..moveTo(16, 3)
+            ..quadraticBezierTo(17.5, 14.5, 29, 16)
+            ..quadraticBezierTo(17.5, 17.5, 16, 29)
+            ..quadraticBezierTo(14.5, 17.5, 3, 16)
+            ..quadraticBezierTo(14.5, 14.5, 16, 3)
+            ..close(),
           paint,
         );
     }

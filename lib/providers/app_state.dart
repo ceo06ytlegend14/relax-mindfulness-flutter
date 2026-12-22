@@ -281,6 +281,19 @@ class AppState extends ChangeNotifier {
   // Master Gain Limiter & Sleep Fade Control
   double _masterGain = 1.0;
   double _fadeMaster = 1.0;
+  double _ambientLevel = 1.0;
+
+  /// The listener's own master level for every ambient layer, from 0 to 1.
+  /// It scales the mix without changing each layer's saved level.
+  double get ambientLevel => _ambientLevel;
+
+  void setAmbientLevel(double value) {
+    final next = value.clamp(0.0, 1.0).toDouble();
+    if (next == _ambientLevel) return;
+    _ambientLevel = next;
+    _recalculateGainAndApply();
+    notifyListeners();
+  }
 
   // Global Sleep Auto-Fade Timer. A deadline survives delayed/background ticks;
   // the UI clock is not the source of truth for shutdown or fade gain.
@@ -1120,7 +1133,7 @@ class AppState extends ChangeNotifier {
       final target = _targetVolumes[name] ?? 0.0;
       if (target > 0) {
         // Soft per-track cap (0.85 max) + master limiter + sleep fade master
-        final effective = (target * _masterGain * _fadeMaster * _previewDuck).clamp(0.0, 0.85);
+        final effective = (target * _masterGain * _ambientLevel * _fadeMaster * _previewDuck).clamp(0.0, 0.85);
         unawaited(player.setVolume(effective).catchError((Object error) {}));
       } else {
         unawaited(player.setVolume(0.0).catchError((Object error) {}));

@@ -101,10 +101,7 @@ class WellbeingSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
-    decoration: BoxDecoration(
-      color: MixerTheme.card,
-      borderRadius: BorderRadius.circular(24),
-    ),
+    decoration: panelDecoration(radius: 24),
     child: child,
   );
 }

@@ -9,6 +9,7 @@ import 'package:relax_mindfulness/components/sanctuary_icon.dart';
 import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
+import 'package:relax_mindfulness/theme/mixer_theme.dart';
 import 'package:relax_mindfulness/theme/neumorphism_demo.dart';
 
 class SleepScreen extends StatefulWidget {
@@ -1247,12 +1248,7 @@ class _StoryFilter extends StatelessWidget {
           horizontal: metrics.space(27),
           vertical: metrics.space(11),
         ),
-        decoration: BoxDecoration(
-          color: selected
-              ? SanctuaryPalette.navyControl
-              : SanctuaryPalette.navySurface,
-          borderRadius: BorderRadius.circular(100),
-        ),
+        decoration: pillDecoration(radius: 100, selected: selected),
         child: Text(
           label,
           style: metrics
@@ -1293,8 +1289,8 @@ class _StoryCard extends StatelessWidget {
     final m = metrics;
     return Container(
       key: ValueKey('story-${story.id}'),
-      padding: EdgeInsets.symmetric(vertical: m.space(14)),
-      decoration: sleepSurface(divided: true),
+      padding: EdgeInsets.all(m.space(14)),
+      decoration: sleepSurface(radius: m.space(20)),
       child: Row(
         children: [
           ClipRRect(

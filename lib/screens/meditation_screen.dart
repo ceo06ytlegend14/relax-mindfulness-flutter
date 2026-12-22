@@ -522,17 +522,14 @@ class _IntentChip extends StatelessWidget {
       onPressed: onPressed,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? MixerTheme.primary : MixerTheme.action,
-          borderRadius: BorderRadius.circular(100),
-        ),
+        decoration: pillDecoration(radius: 100, selected: selected),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SanctuaryIcon(
               symbol,
               size: 17,
-              color: selected ? MixerTheme.onPrimary : MixerTheme.muted,
+              color: selected ? MixerTheme.primary : MixerTheme.muted,
             ),
             const SizedBox(width: 6),
             Text(
@@ -541,13 +538,11 @@ class _IntentChip extends StatelessWidget {
                   .sans(
                     19,
                     min: 12,
-                    color: selected ? MixerTheme.onPrimary : MixerTheme.text,
+                    color: selected ? MixerTheme.text : MixerTheme.muted,
                     weight: FontWeight.w600,
                   )
                   .copyWith(
-                    decoration: selected
-                        ? TextDecoration.underline
-                        : TextDecoration.none,
+                    decoration: TextDecoration.none,
                     decorationThickness: 2,
                   ),
             ),
@@ -617,11 +612,8 @@ class _PracticeCard extends StatelessWidget {
       child: GestureDetector(
         onLongPress: onOptions,
         child: Container(
-          padding: EdgeInsets.symmetric(vertical: math.max(14.0, m.space(22))),
-          decoration: const BoxDecoration(
-            color: MixerTheme.card,
-            border: Border(bottom: BorderSide(color: MixerTheme.divider)),
-          ),
+          padding: EdgeInsets.all(math.max(14.0, m.space(22))),
+          decoration: panelDecoration(selected: playing),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < 300;

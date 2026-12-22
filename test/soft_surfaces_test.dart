@@ -13,25 +13,30 @@ void expectMatte(BoxDecoration decoration) {
   expect(decoration.boxShadow, isNull);
 }
 
+/// The shared panel style: slate fill, rounded, soft hairline, no glow.
+void expectPanel(BoxDecoration decoration, {bool selected = false}) {
+  expect(decoration.color, selected ? MixerTheme.cardActive : MixerTheme.card);
+  expect(decoration.borderRadius, isNotNull);
+  expect(
+    decoration.border,
+    Border.all(
+      color: selected ? MixerTheme.selectedBorder : MixerTheme.panelBorder,
+    ),
+  );
+  expect(decoration.gradient, isNull);
+  expect(decoration.boxShadow, isNull);
+}
+
 void main() {
-  test('Sleep rows sit on the sky; only emphasised controls keep a fill', () {
-    final ordinary = sleepSurface();
-    final emphasized = sleepSurface(glow: true);
-    final divided = sleepSurface(divided: true);
-    expectMatte(ordinary);
-    expectMatte(emphasized);
-    expect(ordinary.color, MixerTheme.card);
-    expect(ordinary.color!.a, 0);
-    expect(emphasized.color, SanctuaryPalette.navyActive);
-    expect(divided.color, MixerTheme.card);
-    expect(divided.borderRadius, isNull);
-    expect(
-      divided.border,
-      const Border(bottom: BorderSide(color: MixerTheme.divider)),
-    );
-    // Quick-control symbol outlines and playback glow are deliberately separate
-    // from these panel decorations; sanctuary_screen_test covers those controls.
-  });
+  test(
+    'Sleep panels are slate with a hairline; emphasis adds a lavender edge',
+    () {
+      final ordinary = sleepSurface();
+      final emphasized = sleepSurface(glow: true);
+      expectPanel(ordinary);
+      expectPanel(emphasized, selected: true);
+    },
+  );
 
   test('shared solid-fill text pairs retain at least 4.5 to 1 contrast', () {
     for (final pair in [
@@ -49,7 +54,7 @@ void main() {
     }
   });
 
-  testWidgets('shared mixer rows are card-less and line up with headings', (
+  testWidgets('shared mixer surfaces are panels in both selection states', (
     tester,
   ) async {
     final metrics = MixerMetrics(390);
@@ -64,7 +69,6 @@ void main() {
             MixerSurface(
               metrics: metrics,
               active: true,
-              divided: true,
               padding: const EdgeInsets.all(20),
               child: const SizedBox(width: 100, height: 50),
             ),
@@ -87,16 +91,11 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(decoration.color, MixerTheme.card);
-      expect(decoration.gradient, isNull);
-      expect(decoration.boxShadow, isNull);
       colors.add(decoration.color);
+      expectPanel(decoration, selected: colors.length == 2);
     }
-    expect(colors, [MixerTheme.card, MixerTheme.card]);
-    final divided = tester.widget<MixerSurface>(find.byType(MixerSurface).last);
-    expect(divided.divided, isTrue);
-    // Side padding is dropped so content starts where section headings do;
-    // vertical rhythm is kept.
+    expect(colors, [MixerTheme.card, MixerTheme.cardActive]);
+    // Panels keep their inner padding so content sits inside the border.
     final inset = tester.widget<Padding>(
       find
           .descendant(
@@ -105,7 +104,7 @@ void main() {
           )
           .first,
     );
-    expect(inset.padding, const EdgeInsets.symmetric(vertical: 20));
+    expect(inset.padding, const EdgeInsets.all(20));
     expect(
       find.descendant(
         of: find.byType(MixerSectionHeading),
@@ -204,7 +203,7 @@ void main() {
                   )
                   .decoration!
               as BoxDecoration;
-      expectMatte(surface);
+      expectPanel(surface);
       expect(
         tester
             .widget<CupertinoNavigationBar>(find.byType(CupertinoNavigationBar))

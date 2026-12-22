@@ -350,5 +350,13 @@ class FakeMixerAppState extends ChangeNotifier implements AppState {
   }
 
   @override
+  double ambientLevel = 1.0;
+  @override
+  void setAmbientLevel(double value) {
+    ambientLevel = value.clamp(0.0, 1.0).toDouble();
+    notifyListeners();
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

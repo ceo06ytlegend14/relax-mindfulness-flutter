@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:relax_mindfulness/components/mixer_waveform.dart';
 import 'package:relax_mindfulness/components/mixer_artwork.dart';
 import 'package:relax_mindfulness/components/sanctuary_components.dart';
+import 'package:relax_mindfulness/components/sanctuary_icon.dart';
 import 'package:relax_mindfulness/components/sound_replacement_sheet.dart';
 import 'package:relax_mindfulness/services/sound_preview_controller.dart';
 import 'package:relax_mindfulness/models/mixer_catalog.dart';
@@ -358,7 +359,7 @@ class SoundsScreen extends StatelessWidget {
                           children: [
                             _CategoryChip(
                               id: 'favorites',
-                              emoji: '❤️',
+                              symbol: SanctuarySymbol.heart,
                               label: 'Favorites',
                               count: allMixerTracks
                                   .where(
@@ -372,7 +373,7 @@ class SoundsScreen extends StatelessWidget {
                             ),
                             _CategoryChip(
                               id: 'all',
-                              emoji: '♪',
+                              symbol: SanctuarySymbol.sounds,
                               label: 'All',
                               count: mixer.categoryCount('all'),
                               mixer: mixer,
@@ -384,7 +385,7 @@ class SoundsScreen extends StatelessWidget {
                             ))
                               _CategoryChip(
                                 id: category.id,
-                                emoji: category.emoji,
+                                symbol: categorySymbol(category.id),
                                 label: category.label,
                                 count: mixer.categoryCount(category.id),
                                 mixer: mixer,
@@ -951,20 +952,14 @@ class _MixChip extends StatelessWidget {
           onPressed: onPressed,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 14 * s, vertical: 12 * s),
-            decoration: BoxDecoration(
-              color: selected ? MixerTheme.control : MixerTheme.action,
-              borderRadius: BorderRadius.circular(30 * s),
-            ),
+            decoration: pillDecoration(radius: 30 * s, selected: selected),
             child: Text(
               label,
-              style: metrics
-                  .text(19, weight: FontWeight.w500)
-                  .copyWith(
-                    decoration: selected
-                        ? TextDecoration.underline
-                        : TextDecoration.none,
-                    decorationThickness: 2,
-                  ),
+              style: metrics.text(
+                19,
+                color: selected ? MixerTheme.text : MixerTheme.muted,
+                weight: selected ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
           ),
         ),
@@ -973,16 +968,29 @@ class _MixChip extends StatelessWidget {
   }
 }
 
+/// Our own line icon for each sound category (no emoji, same on every phone).
+SanctuarySymbol categorySymbol(String id) => switch (id) {
+  'rain' => SanctuarySymbol.rain,
+  'nature' => SanctuarySymbol.tree,
+  'places' => SanctuarySymbol.pin,
+  'transport' => SanctuarySymbol.route,
+  'things' => SanctuarySymbol.clock,
+  'noise' => SanctuarySymbol.waves,
+  'solfeggio' => SanctuarySymbol.sparkle,
+  _ => SanctuarySymbol.sounds,
+};
+
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.id,
-    required this.emoji,
+    required this.symbol,
     required this.label,
     required this.count,
     required this.mixer,
     required this.metrics,
   });
-  final String id, emoji, label;
+  final String id, label;
+  final SanctuarySymbol symbol;
   final int count;
   final MixerController mixer;
   final MixerMetrics metrics;
@@ -1008,27 +1016,30 @@ class _CategoryChip extends StatelessWidget {
           child: Container(
             width: 184 * s,
             padding: EdgeInsets.symmetric(vertical: 12 * s),
-            decoration: BoxDecoration(
-              color: selected ? MixerTheme.primary : MixerTheme.action,
-              borderRadius: BorderRadius.circular(17 * s),
-            ),
-            child: Text(
-              '$emoji $label ($count)',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: metrics
-                  .text(
-                    21,
-                    color: selected ? MixerTheme.onPrimary : MixerTheme.text,
-                    weight: selected ? FontWeight.w600 : FontWeight.w400,
-                  )
-                  .copyWith(
-                    decoration: selected
-                        ? TextDecoration.underline
-                        : TextDecoration.none,
-                    decorationThickness: 2,
+            decoration: pillDecoration(radius: 17 * s, selected: selected),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SanctuaryIcon(
+                  symbol,
+                  size: math.max(15.0, 22 * s),
+                  color: selected ? MixerTheme.primary : MixerTheme.muted,
+                ),
+                SizedBox(width: 7 * s),
+                Flexible(
+                  child: Text(
+                    '$label ($count)',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: metrics.text(
+                      21,
+                      color: selected ? MixerTheme.text : MixerTheme.muted,
+                      weight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1080,7 +1091,6 @@ class _TrackCard extends StatelessWidget {
           child: MixerSurface(
             metrics: metrics,
             active: selected,
-            divided: true,
             padding: EdgeInsets.symmetric(
               horizontal: 14 * s,
               vertical: verticalPadding * s,

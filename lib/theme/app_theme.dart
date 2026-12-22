@@ -4,9 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:relax_mindfulness/theme/mixer_theme.dart';
 
 // ─── Theme 1: Luxury Editorial + Neo Minimalism Palette ──────────────────────
-const Color tealPrimary = Color(
-  0xFF52B788,
-); // Apple Fitness/Health Sage Green (#52b788)
+const Color tealPrimary = MixerTheme.primary; // Shared lavender accent
 const Color tealDark = Color(0xFF3B8260);
 const Color coralAccent = Color(
   0xFFE29578,

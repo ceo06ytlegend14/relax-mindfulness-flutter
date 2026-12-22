@@ -86,7 +86,9 @@ void main() {
       expect(daily.right, closeTo(soundscape.right, .01));
       expect(find.byKey(const ValueKey('mixer-title')), findsNothing);
       expect(find.byKey(const ValueKey('mixer-categories')), findsNothing);
-      expect(find.byType(Slider), findsNothing);
+      // The only slider on Home is the overall ambient level, not a mixer.
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-ambient-slider')), findsOneWidget);
       expect(state.app.active, isEmpty);
       expect(state.app.guidedRequests, isEmpty);
       expect(tester.takeException(), isNull);
@@ -105,7 +107,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home shortcuts are photo tiles and rows sit on the sky', (
+  testWidgets('Home shortcuts are photo tiles and rows are slate panels', (
     tester,
   ) async {
     await mountHome(tester, width: 390);
@@ -136,7 +138,7 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(44));
       expect(size.height, greaterThanOrEqualTo(44));
     }
-    for (final name in ['soundscape', 'wellbeing']) {
+    for (final name in ['mood', 'soundscape', 'wellbeing']) {
       final panel = find.descendant(
         of: find.byKey(ValueKey('home-surface-$name')),
         matching: find.byType(DecoratedBox),
@@ -144,7 +146,7 @@ void main() {
       final decoration =
           tester.widget<DecoratedBox>(panel.first).decoration as BoxDecoration;
       expect(decoration.color, MixerTheme.card);
-      expect(decoration.border, isNull);
+      expect(decoration.border, Border.all(color: MixerTheme.panelBorder));
       expect(decoration.boxShadow, isNull);
       expect(decoration.gradient, isNull);
     }
@@ -162,6 +164,42 @@ void main() {
     expect(disc.color, const Color(0xFF223F5C));
     expect(disc.border, isNull);
     expect(disc.boxShadow, isNull);
+  });
+
+  testWidgets('Mood & volume follows the mood and sets the ambient level', (
+    tester,
+  ) async {
+    final state = await mountHome(tester, width: 390);
+    expect(find.byKey(const ValueKey('home-daily-card')), findsOneWidget);
+    for (final mood in ['calm', 'sleep', 'focus']) {
+      final pill = find.byKey(ValueKey('home-mood-$mood'));
+      expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+    }
+
+    await tester.tap(find.byKey(const ValueKey('home-mood-sleep')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('home-daily-card')), findsNothing);
+    expect(find.text('Wind down for the night'), findsOneWidget);
+    expect(state.app.isGuidedPlaying, isFalse, reason: 'Moods never autoplay');
+    await tester.tap(find.byKey(const ValueKey('home-mood-pick-action')));
+    await tester.pump();
+    expect(state.app.selectedTab, AppTab.sleep);
+
+    await tester.tap(find.byKey(const ValueKey('home-mood-focus')));
+    await tester.pump();
+    expect(find.text('Build a focus mix'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-mood-pick-action')));
+    await tester.pump();
+    expect(state.app.selectedTab, AppTab.sounds);
+
+    expect(find.text('100%'), findsOneWidget);
+    tester
+        .widget<Slider>(find.byKey(const ValueKey('home-ambient-slider')))
+        .onChanged!(0.4);
+    await tester.pump();
+    expect(state.app.ambientLevel, 0.4);
+    expect(find.text('40%'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('soft Home actions retain 44px targets with larger text', (
@@ -266,6 +304,9 @@ void main() {
     tester,
   ) async {
     final state = await mountHome(tester, cached: {'Campfire': 0.6});
+    // The mood panel makes Home taller, so scroll the link into view first.
+    await tester.ensureVisible(find.byKey(const ValueKey('home-edit-mix')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('home-edit-mix')));
     await tester.pump();
     expect(state.app.tab, AppTab.sounds);

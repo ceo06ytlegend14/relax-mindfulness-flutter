@@ -8,8 +8,9 @@ import 'package:relax_mindfulness/components/sanctuary_icon.dart';
 abstract final class SanctuaryPalette {
   static const forest = Color(0xFF001A15);
   static const forestSurface = Color(0xFF062B23);
-  static const mint = Color(0xFF78EED0);
-  static const mintLight = Color(0xFFADFFE7);
+  // Accent follows the shared lavender system.
+  static const mint = MixerTheme.mint;
+  static const mintLight = MixerTheme.mintLight;
   static const cream = Color(0xFFF7F8EB);
   static const sage = Color(0xFFBED2CA);
   static const navy = MixerTheme.background;
@@ -330,17 +331,5 @@ class SleepSectionHeading extends StatelessWidget {
   );
 }
 
-BoxDecoration sleepSurface({
-  double radius = 26,
-  bool glow = false,
-  bool divided = false,
-}) => divided
-    ? const BoxDecoration(
-        color: MixerTheme.card,
-        border: Border(bottom: BorderSide(color: MixerTheme.divider)),
-      )
-    : BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        // Only emphasised controls keep a surface; everything else sits on the sky.
-        color: glow ? SanctuaryPalette.navyActive : MixerTheme.card,
-      );
+BoxDecoration sleepSurface({double radius = 26, bool glow = false}) =>
+    panelDecoration(radius: radius, selected: glow);

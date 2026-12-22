@@ -7,21 +7,25 @@ import 'package:flutter/material.dart';
 abstract final class MixerTheme {
   static const background = Color(0xFF02132C);
   static const surface = Color(0xFF122945);
-  // Content cards: transparent so items sit directly on the sky.
-  static const card = Color(0x00000000);
-  // Hairline that separates card-less list rows.
-  static const divider = Color(0x17FFFFFF);
+  // Panel system: slate panels with a soft hairline border.
+  static const card = Color(0xF0111A2B);
+  static const cardActive = Color(0xFF1B2538);
+  static const panelBorder = Color(0x14FFFFFF);
+  static const selectedBorder = Color(0x8CC9CCFF);
+  static const pill = Color(0xFF0E1522);
+  static const divider = Color(0x0FFFFFFF);
   static const surfaceActive = Color(0xFF193853);
   static const action = Color(0xFF0D223C);
   static const quiet = Color(0xFF0A1D34);
   static const control = Color(0xFF223F5C);
   static const navigation = Color(0xED122945);
   static const navigationSelected = Color(0xFF2A4664);
-  static const primary = Color(0xFF8CE7D0);
-  static const onPrimary = Color(0xFF002B26);
+  // Soft lavender accent for buttons, sliders, switches and highlights.
+  static const primary = Color(0xFFC9CCFF);
+  static const onPrimary = Color(0xFF0B1220);
   static const heading = Color(0xFFB9C5DD);
-  static const mint = Color(0xFF43E9CD);
-  static const mintLight = Color(0xFF9AFFE6);
+  static const mint = Color(0xFFB9BEFF);
+  static const mintLight = Color(0xFFD9DCFF);
   static const text = Color(0xFFF5FAFA);
   static const muted = Color(0xFFB9C5DD);
   static const border = Color(0xFF304B68);
@@ -62,7 +66,6 @@ class MixerSurface extends StatelessWidget {
     this.active = false,
     this.radius = 26,
     this.padding = EdgeInsets.zero,
-    this.divided = false,
     super.key,
   });
 
@@ -72,26 +75,35 @@ class MixerSurface extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
 
-  /// Draws a hairline under the row, for lists without card backgrounds.
-  final bool divided;
-
   @override
-  Widget build(BuildContext context) {
-    // Without a card behind it, content lines up with the section headings.
-    final inset = padding
-        .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr)
-        .copyWith(left: 0, right: 0);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: MixerTheme.card,
-        border: divided
-            ? const Border(bottom: BorderSide(color: MixerTheme.divider))
-            : null,
-      ),
-      child: Padding(padding: inset, child: child),
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: panelDecoration(
+      radius: radius * metrics.scale,
+      selected: active,
+    ),
+    child: Padding(padding: padding, child: child),
+  );
 }
+
+/// A slate panel with a soft hairline; selected panels get a lavender edge.
+BoxDecoration panelDecoration({double radius = 22, bool selected = false}) =>
+    BoxDecoration(
+      color: selected ? MixerTheme.cardActive : MixerTheme.card,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: selected ? MixerTheme.selectedBorder : MixerTheme.panelBorder,
+      ),
+    );
+
+/// A pill in a selector row; the chosen pill is lighter with a lavender edge.
+BoxDecoration pillDecoration({double radius = 14, bool selected = false}) =>
+    BoxDecoration(
+      color: selected ? MixerTheme.cardActive : MixerTheme.pill,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: selected ? MixerTheme.selectedBorder : MixerTheme.panelBorder,
+      ),
+    );
 
 class MixerSectionHeading extends StatelessWidget {
   const MixerSectionHeading(this.label, {required this.metrics, super.key});

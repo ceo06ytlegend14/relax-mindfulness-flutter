@@ -101,9 +101,10 @@ class HomeScreen extends StatelessWidget {
                         style: m.text(23, color: MixerTheme.muted, height: 1.4),
                       ),
                       SizedBox(height: m.space(28)),
-                      _Rise(
-                        order: 0,
-                        child: _DailyHomeCard(
+                      _MoodSection(
+                        metrics: m,
+                        app: app,
+                        calmCard: _DailyHomeCard(
                           metrics: m,
                           playing: dailyPlaying,
                           resumable:
@@ -267,15 +268,322 @@ class _HomeSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(color: MixerTheme.card),
-    child: Padding(
-      // Without a card behind it, content lines up with the section headings.
-      padding: padding
-          .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr)
-          .copyWith(left: 0, right: 0),
-      child: child,
-    ),
+    decoration: panelDecoration(radius: metrics.space(26)),
+    child: Padding(padding: padding, child: child),
   );
+}
+
+enum _HomeMood { calm, sleep, focus }
+
+/// Mood & volume: choose how you want to feel, set the ambient level, and the
+/// suggestion underneath follows the mood. Choosing a mood never starts audio.
+class _MoodSection extends StatefulWidget {
+  const _MoodSection({
+    required this.metrics,
+    required this.app,
+    required this.calmCard,
+  });
+  final MixerMetrics metrics;
+  final AppState app;
+  final Widget calmCard;
+
+  @override
+  State<_MoodSection> createState() => _MoodSectionState();
+}
+
+class _MoodSectionState extends State<_MoodSection> {
+  _HomeMood _mood = _HomeMood.calm;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.metrics;
+    final app = widget.app;
+    final level = app.ambientLevel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HomeSurface(
+          key: const ValueKey('home-surface-mood'),
+          metrics: m,
+          padding: EdgeInsets.all(math.max(14.0, m.space(22))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  SanctuaryIcon(
+                    SanctuarySymbol.sliders,
+                    size: math.max(16.0, m.space(24)),
+                    color: MixerTheme.primary,
+                  ),
+                  SizedBox(width: m.space(12)),
+                  Text(
+                    'Mood & volume',
+                    style: m.text(23, weight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              SizedBox(height: m.space(16)),
+              Row(
+                children: [
+                  for (final (mood, symbol, label) in const [
+                    (_HomeMood.calm, SanctuarySymbol.waves, 'Calm'),
+                    (_HomeMood.sleep, SanctuarySymbol.moon, 'Sleep'),
+                    (_HomeMood.focus, SanctuarySymbol.focus, 'Focus'),
+                  ]) ...[
+                    if (mood != _HomeMood.calm) SizedBox(width: m.space(10)),
+                    Expanded(
+                      child: _MoodPill(
+                        metrics: m,
+                        symbol: symbol,
+                        label: label,
+                        selected: _mood == mood,
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _mood = mood);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              SizedBox(height: m.space(20)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Ambient level',
+                      style: m.text(20, weight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    '${(level * 100).round()}%',
+                    key: const ValueKey('home-ambient-level'),
+                    style: m.text(
+                      20,
+                      color: MixerTheme.primary,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              Material(
+                type: MaterialType.transparency,
+                child: SliderTheme(
+                  data: SliderThemeData(
+                    trackHeight: 4,
+                    activeTrackColor: MixerTheme.primary,
+                    inactiveTrackColor: const Color(0xFF222B3D),
+                    thumbColor: MixerTheme.primary,
+                    overlayColor: const Color(0x22C9CCFF),
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 10,
+                      elevation: 0,
+                    ),
+                  ),
+                  child: Slider(
+                    key: const ValueKey('home-ambient-slider'),
+                    value: level,
+                    semanticFormatterCallback: (value) =>
+                        'Ambient level ${(value * 100).round()} percent',
+                    onChanged: app.setAmbientLevel,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: m.space(20)),
+        _Rise(
+          order: 0,
+          child: switch (_mood) {
+            _HomeMood.calm => widget.calmCard,
+            _HomeMood.sleep => _MoodPick(
+              metrics: m,
+              image: 'assets/images/sleep/moonlit_ocean.webp',
+              kicker: 'PICKED FOR SLEEP',
+              title: 'Wind down for the night',
+              detail: 'Sleep stories, a fade-out timer and night sounds',
+              action: 'Open Sleep',
+              onPressed: () => app.setTab(AppTab.sleep),
+            ),
+            _HomeMood.focus => _MoodPick(
+              metrics: m,
+              image: 'assets/images/mixer/noise_cover.webp',
+              kicker: 'PICKED FOR FOCUS',
+              title: 'Build a focus mix',
+              detail: 'Steady noise and soft rain to hold your attention',
+              action: 'Open Sounds',
+              onPressed: () => app.setTab(AppTab.sounds),
+            ),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _MoodPill extends StatelessWidget {
+  const _MoodPill({
+    required this.metrics,
+    required this.symbol,
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+  final MixerMetrics metrics;
+  final SanctuarySymbol symbol;
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = metrics;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '$label mood',
+      excludeSemantics: true,
+      child: CupertinoButton(
+        key: ValueKey('home-mood-${label.toLowerCase()}'),
+        minSize: 44,
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: EdgeInsets.symmetric(horizontal: m.space(6)),
+          decoration: pillDecoration(selected: selected),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SanctuaryIcon(
+                symbol,
+                size: math.max(15.0, m.space(24)),
+                color: selected ? MixerTheme.primary : MixerTheme.muted,
+              ),
+              SizedBox(width: m.space(8)),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: m.text(
+                    20,
+                    color: selected ? MixerTheme.text : MixerTheme.muted,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoodPick extends StatelessWidget {
+  const _MoodPick({
+    required this.metrics,
+    required this.image,
+    required this.kicker,
+    required this.title,
+    required this.detail,
+    required this.action,
+    required this.onPressed,
+  });
+  final MixerMetrics metrics;
+  final String image, kicker, title, detail, action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = metrics;
+    return ClipRRect(
+      key: const ValueKey('home-mood-pick'),
+      borderRadius: BorderRadius.circular(math.max(18.0, m.space(28))),
+      child: Stack(
+        children: [
+          const SizedBox(width: double.infinity),
+          Positioned.fill(
+            child: Image.asset(
+              image,
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              excludeFromSemantics: true,
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xF00C1220), Color(0x660C1220)],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(m.space(28)),
+            child: FractionallySizedBox(
+              widthFactor: 0.75,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    kicker,
+                    style: m.text(
+                      16,
+                      color: MixerTheme.primary,
+                      weight: FontWeight.w600,
+                      tracking: m.space(2),
+                    ),
+                  ),
+                  SizedBox(height: m.space(8)),
+                  Text(
+                    title,
+                    style: m
+                        .text(38, weight: FontWeight.w600, height: 1.05)
+                        .copyWith(fontFamily: 'SanctuarySerif'),
+                  ),
+                  SizedBox(height: m.space(8)),
+                  Text(detail, style: m.text(19, color: MixerTheme.muted)),
+                  SizedBox(height: m.space(20)),
+                  CupertinoButton(
+                    key: const ValueKey('home-mood-pick-action'),
+                    minSize: 44,
+                    padding: EdgeInsets.zero,
+                    onPressed: onPressed,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: EdgeInsets.symmetric(horizontal: m.space(26)),
+                      decoration: BoxDecoration(
+                        color: MixerTheme.primary,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          action,
+                          style: m.text(
+                            20,
+                            color: MixerTheme.onPrimary,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _HomeSectionHeading extends StatelessWidget {

@@ -161,6 +161,11 @@ class SanctuaryTabBar extends CupertinoTabBar {
                                       color: index == currentIndex
                                           ? MixerTheme.navigationSelected
                                           : const Color(0x00000000),
+                                      border: Border.all(
+                                        color: index == currentIndex
+                                            ? MixerTheme.selectedBorder
+                                            : const Color(0x00000000),
+                                      ),
                                     ),
                                     child: Column(
                                       mainAxisAlignment:

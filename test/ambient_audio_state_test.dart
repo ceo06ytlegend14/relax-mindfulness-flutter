@@ -445,6 +445,26 @@ void main() {
     await app.stopAllAudio();
   });
 
+  test(
+    'the ambient level scales every layer without changing saved levels',
+    () async {
+      await app.updateSoundTrackVolume('Soft Rain', .6);
+      expect(players.single.volume, closeTo(.6, .0001));
+      var updates = 0;
+      app.addListener(() => updates++);
+      app.setAmbientLevel(.5);
+      expect(app.ambientLevel, .5);
+      expect(players.single.volume, closeTo(.3, .0001));
+      expect(app.getTrackVolume('Soft Rain'), .6);
+      app.setAmbientLevel(1.4);
+      expect(app.ambientLevel, 1.0, reason: 'Levels clamp to 0-1');
+      expect(players.single.volume, closeTo(.6, .0001));
+      app.setAmbientLevel(1.0);
+      expect(updates, 2, reason: 'An unchanged level does not notify');
+      await app.stopAllAudio();
+    },
+  );
+
   testWidgets('background fade still applies gains without rebuilding the UI', (
     tester,
   ) async {
