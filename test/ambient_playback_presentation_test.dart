@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:relax_mindfulness/components/glass_components.dart';
-import 'package:relax_mindfulness/components/sanctuary_components.dart';
 import 'package:relax_mindfulness/components/sanctuary_icon.dart';
 import 'package:relax_mindfulness/main.dart';
 import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
@@ -154,80 +153,26 @@ void main() {
         app,
         const SoundsScreen(),
       );
-      expect(find.text('Preparing Soundscape'), findsOneWidget);
       expect(find.text('Buffering soundscape…'), findsOneWidget);
       expect(find.text('Buffering recording…'), findsOneWidget);
-      expect(find.text('Soundscape Active'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('mixer-play')));
+      expect(find.textContaining('Playing ·'), findsNothing);
+      // The small player owns this action while a mix is open.
+      mixer.togglePlayback(expandPlayer: false);
       await tester.pump();
       expect(app.requestedAmbientTracks, isEmpty);
       expect(mixer.volume('Soft Rain'), .6);
       app.ambientErrors['Soft Rain'] = 'This recording could not play.';
       app.notifyListeners();
       await tester.pump();
-      expect(find.text('Audio unavailable'), findsOneWidget);
       expect(
         find.text('Audio unavailable · tap play to retry'),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('mixer-play')));
+      // The small player owns this action while a mix is open.
+      mixer.togglePlayback(expandPlayer: false);
       await tester.pump();
       expect(app.activeAmbientTracks, {'Soft Rain': .6});
       expect(find.text('Playing · 1 layer'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'Sleep symbols glow only for ready playback, not loading or interruption',
-    (tester) async {
-      final app = FakeMixerAppState()
-        ..active.addAll({'Ocean Waves': .57, 'Soft Rain': .4})
-        ..ambientLoading.add('Ocean Waves');
-      final mixer = await mountPlaybackPresentation(
-        tester,
-        app,
-        const SleepScreen(),
-      );
-      await tester.ensureVisible(find.byKey(const ValueKey('quick-Ocean')));
-      await tester.pump();
-      expect(playbackIcon(tester, 'quick-Ocean').glow, isFalse);
-      expect(playbackIcon(tester, 'quick-Rain').glow, isTrue);
-      expect(
-        playbackIcon(tester, 'quick-Thunder').color,
-        SanctuaryPalette.gold,
-      );
-      expect(find.text('Playing · 1 layer · 1 loading'), findsWidgets);
-      app.ambientLoading.clear();
-      app.ambientBuffering.add('Ocean Waves');
-      app.notifyListeners();
-      await tester.pump();
-      expect(playbackIcon(tester, 'quick-Ocean').glow, isFalse);
-      expect(find.text('Playing · 1 layer · 1 buffering'), findsWidgets);
-      app.ambientBuffering.clear();
-      app.ambientPaused.add('Ocean Waves');
-      app.notifyListeners();
-      await tester.pump();
-      expect(playbackIcon(tester, 'quick-Ocean').glow, isFalse);
-      expect(playbackIcon(tester, 'quick-Rain').glow, isTrue);
-      expect(mixer.levels, {'Ocean Waves': .57, 'Soft Rain': .4});
-      app.ambientPaused.clear();
-      app.notifyListeners();
-      await tester.pump();
-      expect(playbackIcon(tester, 'quick-Ocean').glow, isTrue);
-      expect(playbackIcon(tester, 'quick-Ocean').color, SanctuaryPalette.mint);
-      app.active.remove('Ocean Waves');
-      app.ambientErrors['Ocean Waves'] = 'This recording could not play.';
-      app.notifyListeners();
-      await tester.pump();
-      expect(playbackIcon(tester, 'quick-Ocean').glow, isFalse);
-      expect(playbackIcon(tester, 'quick-Rain').glow, isTrue);
-      expect(mixer.volume('Ocean Waves'), .57);
-      await tester.tap(find.byKey(const ValueKey('quick-Ocean')));
-      await tester.pump();
-      expect(app.activeAmbientTracks, {'Ocean Waves': .57, 'Soft Rain': .4});
-      expect(playbackIcon(tester, 'quick-Ocean').glow, isTrue);
-      expect(playbackIcon(tester, 'quick-Rain').glow, isTrue);
       expect(tester.takeException(), isNull);
     },
   );

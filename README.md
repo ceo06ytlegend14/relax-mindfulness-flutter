@@ -19,7 +19,7 @@ The owner-approved [PR #1](https://github.com/ceo06ytlegend14/relax-mindfulness-
 ## What stays in the app
 
 - **Home:** the daily calm, shortcuts, shared soundscape and wellbeing destinations.
-- **Sounds:** 18 bundled sources by default; all 77 stable catalog identities remain behind explicit unfinished-catalog review. Keep independent levels, ten [exact curated recipes](docs/CURATED_SOUND_MIXES.md), eight legacy mixes, favorites, custom saves and [safe recording replacement](docs/SOUND_LIBRARY.md).
+- **Sounds:** 18 bundled sources by default; 23 more stream online behind **Show online sounds** (41 in total, none silent). Keep independent levels, ten [exact curated recipes](docs/CURATED_SOUND_MIXES.md), eight legacy mixes, favorites, custom saves and [safe recording replacement](docs/SOUND_LIBRARY.md).
 - **Playback:** individual switches/sliders stay on Sounds with the mini-player. Deliberate whole-mix starts may expand the player; minimizing never stops a healthy mix. Loading, retry, cancellation, pause, timers/fades and availability stay truthful. [Player behavior and limits](docs/AMBIENT_PLAYER.md).
 - **Meditate:** today plus three starters, all 14 practices reachable, Save/filters and source-labeled ambient arrangements—not spoken guidance. [Library flow](docs/SIMPLE_LIBRARY_FLOW.md) · [23 session arrangements](docs/SESSION_AUDIO.md).
 - **Sleep:** moonlit artwork, preferred outlined mixer controls, playlists, nighttime journeys and auto-fade timer. No invented story narration or listening history.

@@ -67,7 +67,7 @@ async function open(t, { width = 390, stored = null, virtualClock = false } = {}
 }
 
 // Launch hardening is presentation/recovery, not a paid-content gate.
-test('normal browsing exposes 18 bundled sounds, not an unfinished 77-sound library', async t => {
+test('normal browsing exposes 18 bundled sounds, not the online ones', async t => {
   const { page } = await open(t);
   assert.equal(await page.locator('#catalog-review').count(), 1);
   assert.equal(await page.locator('#catalog-review').getAttribute('open'), null);
@@ -77,12 +77,12 @@ test('normal browsing exposes 18 bundled sounds, not an unfinished 77-sound libr
   assert.equal(await page.evaluate(() => players.size || playing), false);
 });
 
-test('expanding catalog review explains the inventory without selecting or starting anything', async t => {
+test('expanding online sounds explains them without selecting or starting anything', async t => {
   const stored = { levels: { 'Soft Rain': .31, 'Rain on Umbrella': .22 }, favorites: ['Rain on Umbrella'], saved: [{ name: 'Kept', levels: { 'Rain on Umbrella': .22 } }] };
   const { page } = await open(t, { stored });
   await page.locator('#catalog-review > summary').focus();
   await page.keyboard.press('Enter');
-  assert.match(await page.locator('#catalog-review-description').textContent(), /18 bundled.*23.*stream.*36.*recording/i);
+  assert.match(await page.locator('#catalog-review-description').textContent(), /23 more sounds stream/i);
   assert.equal(await page.locator('[data-track]').count(), 18);
   assert.deepEqual(await page.evaluate(() => levels), stored.levels);
   assert.deepEqual(await page.evaluate(() => saved), stored.saved);
@@ -90,14 +90,14 @@ test('expanding catalog review explains the inventory without selecting or start
   assert.equal(await page.evaluate(() => players.size || playing), false);
 });
 
-test('full review is explicit, names unfinished content and returns to the 18-source view', async t => {
+test('all sounds is explicit, labels online content and returns to the 18-source view', async t => {
   const { page } = await open(t);
   await page.locator('#catalog-review > summary').click();
   await page.locator('#library-full').click();
-  assert.equal(await page.locator('[data-track]').count(), 77);
+  assert.equal(await page.locator('[data-track]').count(), 41);
   assert.equal(await page.locator('#presets [data-preset]').count(), 18);
-  assert.match(await page.locator('#library-notice').textContent(), /Catalog review.*not.*77.*playable/i);
-  assert.match(await page.locator('[data-track="Rain Cave"]').textContent(), /No recording/);
+  assert.match(await page.locator('#library-notice').textContent(), /all 41 sounds.*not in this preview/i);
+  assert.match(await page.locator('[data-track="Rain on Leaves"]').textContent(), /Streaming in app/);
   await page.locator('#library-available').click();
   assert.equal(await page.locator('[data-track]').count(), 18);
   assert.equal(await page.locator('#library-full').isHidden(), true);

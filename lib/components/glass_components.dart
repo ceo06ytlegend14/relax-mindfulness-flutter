@@ -600,7 +600,9 @@ class SanctuaryMiniPlayer extends StatelessWidget {
           key: const ValueKey('sanctuary-mini-player'),
           padding: EdgeInsets.all(9 * s),
           decoration: BoxDecoration(
-            color: MixerTheme.surface,
+            // Opaque, so list rows never show through behind the title.
+            color: MixerTheme.cardActive,
+            border: Border.all(color: MixerTheme.panelBorder),
             borderRadius: BorderRadius.circular(30 * s),
           ),
           child: Row(
@@ -652,7 +654,7 @@ class SanctuaryMiniPlayer extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: 'MixerSans',
-                                  color: const Color(0xFFB9D0E3),
+                                  color: MixerTheme.muted,
                                   fontSize: 11 * s,
                                   decoration: TextDecoration.none,
                                 ),
@@ -694,12 +696,12 @@ class SanctuaryMiniPlayer extends StatelessWidget {
                     height: max(40.0, 42 * s),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: MixerTheme.control,
+                      color: MixerTheme.softControl,
                     ),
                     child: Center(
                       child: guided && app.isGuidedLoading
                           ? const CupertinoActivityIndicator(
-                              color: Color(0xFF9BFFE6),
+                              color: MixerTheme.mintLight,
                             )
                           : SanctuaryIcon(
                               preparing
@@ -707,7 +709,7 @@ class SanctuaryMiniPlayer extends StatelessWidget {
                                   : playing
                                   ? SanctuarySymbol.pause
                                   : SanctuarySymbol.play,
-                              color: const Color(0xFFB5FFEA),
+                              color: MixerTheme.mintLight,
                               size: 23 * s,
                             ),
                     ),
@@ -724,7 +726,7 @@ class SanctuaryMiniPlayer extends StatelessWidget {
                   onPressed: app.stopAllAudio,
                   child: SanctuaryIcon(
                     SanctuarySymbol.close,
-                    color: const Color(0xFFB9D0E3),
+                    color: MixerTheme.muted,
                     size: 19 * s,
                   ),
                 ),

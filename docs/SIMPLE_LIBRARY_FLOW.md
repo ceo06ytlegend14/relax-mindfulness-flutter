@@ -1,5 +1,7 @@
 # Simpler library and Meditate — first implementation
 
+> **2026-12-23, app screens simplified.** Sounds now has one quiet **More sounds** link under the list instead of the Available / Show online sounds controls described below; online sounds follow the offline ones, and a sound that is on always keeps its card. Play, Save and a "···" menu (shuffle, share) sit in the header only while a sound is chosen. Rows show a picture, name and switch until turned on. Home no longer repeats the tab bar, and shows volume only while a soundscape is on. Once a mix is open, the small player is the only play/pause button. Meditate and Sleep rows show a picture, name and play; the heart and options appear on the open session or with a touch and hold. Sleep leads with Ocean Sleep and its timer, then five wind-down covers and three journeys; its Continue Listening, quick mixer and soft-UI demo link were removed because Home and Sounds already cover them. The HTML design preview keeps the older layout.
+
 Updated: 2026-11-19. Implements the first, non-purchasing step of the approved [product-flow proposal](PRODUCT_FLOW_PROPOSAL.md). Both Flutter source and the independent HTML preview are updated. **Browser verification is not native verification.**
 
 No new recording was acquired. No existing purchase/access policy was changed, no content was locked and no checkout was enabled. The proposed Free/Premium allocation remains a proposal, not a live entitlement policy.
@@ -11,7 +13,7 @@ The subsequent [launch-hardening pass](LAUNCH_HARDENING.md) hides the unfinished
 | View | What is shown |
 | --- | --- |
 | **Available (18)** — default | The 18 canonical bundled sources. All starts selected as the category. Categories and curated presets are scoped to bundled content. |
-| **Review unfinished catalog → Full catalog (77)** | Deliberate review path for all stable entries, not a neighboring normal-browsing option. Explains 18 bundled / 23 stream-only / 36 no-recording entries. Older curated presets remain alongside the ten requested sets. |
+| **Show online sounds → All sounds (41)** | Adds the 23 streamed sounds, which need a connection. The 36 entries without recordings were removed on 2026-12-23. Older curated presets remain alongside the ten requested sets. |
 
 - Available contains the ten new bundled-source sets and the compatible older Zen Sanctuary recipe; Full catalog retains all 18 curated presets. User-saved mixes are never filtered out or rewritten.
 - Scope/category/Favorites controls change only the view. They do not start or stop playback, change levels, rename sounds, delete favorites or alter saved mixes/backups/shared links. A hidden non-bundled selection gets a notice and stays selected at its original level.

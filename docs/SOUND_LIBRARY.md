@@ -1,6 +1,10 @@
 # Sound library: sources, safeguards and release boundary
 
-Updated: 2026-11-19. **77 mixer cards, 18 distinct local chooser sources, 12 additions; ten live vibe sets; 23 session arrangements from 14 existing recordings.** Source configuration, original-page grants, technical playback checks and release clearance are separate facts.
+Updated: 2026-12-23. **41 mixer cards, 18 distinct local chooser sources, 12 additions; ten live vibe sets; 23 session arrangements from 14 existing recordings.** Source configuration, original-page grants, technical playback checks and release clearance are separate facts.
+
+## Library cleanup, 2026-12-23
+
+The **36 cards that never had a recording were removed**, including every Hz-named card and its health wording. The library is now 41 cards: 18 bundled and 23 streamed. The Solfeggio category is now **Tones** and holds three streamed binaural tones with neutral descriptions. Saved mixes that name a removed card are kept as they are; the silent layer is skipped when the mix loads. Tests fail if a card without audio is added. Older dated notes and test counts below describe the 77-card catalog as it was then.
 
 ## Latest development-audio follow-up
 
@@ -8,12 +12,12 @@ The agreed expansion target is **three real recordings for each of the 18 availa
 
 ## Current launch gate
 
-The latest local suites pass **322/322 web + 93/93 Python** checks, but full preflight remains **BLOCKED / 202 pending**. The [register](release/launch-review.json) covers **48 shipped audio files** (18 original mixer inputs + six loop-edit derivatives + 23 arrangements + unused legacy sample), 68 artwork/drawable files, two fonts and all 75 effective stream-only native name bindings, including legacy names outside the 77-card catalog. These are inventory counts, not approvals or additional recordings. All 118 local rights reviews, 75 stream reviews and nine release gates remain pending; normal Sounds browsing is bundled-only, not a promise every legacy route is offline or cleared.
+The latest local suites pass **322/322 web + 93/93 Python** checks, but full preflight remains **BLOCKED / 202 pending**. The [register](release/launch-review.json) covers **48 shipped audio files** (18 original mixer inputs + six loop-edit derivatives + 23 arrangements + unused legacy sample), 68 artwork/drawable files, two fonts and all 75 effective stream-only native name bindings, including legacy names outside the 41-card catalog. These are inventory counts, not approvals or additional recordings. All 118 local rights reviews, 75 stream reviews and nine release gates remain pending; normal Sounds browsing is bundled-only, not a promise every legacy route is offline or cleared.
 
 ## Current product behavior
 
 - Preserve all **75 familiar cards/covers**, plus **Woodland Morning** and **Fireplace**. Every card has local decorative artwork; related sounds may share a cover. An image does not prove a recording's location, availability or rights. [Artwork provenance](../assets/images/mixer/README.md).
-- **Available (18)** is normal browsing. **Review unfinished catalog → Full catalog (77)** deliberately exposes all stable cards with 18 bundled / 23 stream-only / 36 no-recording context; it is not a claim of 77 playable sounds. Categories/curated recipes follow the view; saved mixes, favorites, legacy levels and share/backup formats are preserved. The browser disables inactive stream-only/missing controls; native retains configured streams and disables missing sources. Availability is not Premium access. [Full flow and evidence](SIMPLE_LIBRARY_FLOW.md).
+- **Available (18)** is normal browsing. **Show online sounds → All sounds (41)** adds the 23 streamed cards, which need a connection. Categories/curated recipes follow the view; saved mixes, favorites, legacy levels and share/backup formats are preserved. The browser preview disables inactive streamed controls; native plays them. Availability is not Premium access. [Full flow and evidence](SIMPLE_LIBRARY_FLOW.md).
 - **Card → ⋯ → Change sound** offers **18 local sources**, searchable by name/description. Twelve additions have visible creator/terms credits. This replaces one layer with a different named sound; it is not alternate takes of every card or a personal-file importer.
 - The browser now preflights all mix/transport/switch/slider entry points before selecting unsupported content or pausing another audio mode. Sleep’s app-stream sources and incompatible legacy recipes have visible availability labels; exact-source details preserve current players/timer/levels and offer review or an explicit current-layer removal. A saved recipe is not silently partially applied. [Screenshot-warning follow-up](SIMPLE_LIBRARY_FLOW.md#browser-availability-follow-up). Native stream bindings are unchanged; these are not Premium locks or new audio files.
 - **Choose recording (2)** appears only for Fire (Campfire/Fireplace) and Birds (Forest Birds/Woodland Morning). The compact two-choice sheet is distinct from the searchable cross-source chooser. No alternate rain takes were added.
@@ -58,9 +62,9 @@ The daily practice, 14 Meditate cards and eight nighttime journeys now use **23 
 
 | Measure | Current value | Meaning |
 | --- | ---: | --- |
-| Cards | **77** | 75 retained + 2 additions |
+| Cards | **41** | 77 before the 36 silent cards were removed |
 | Configured card names | **41** | 18 bundled + 23 stream-only; not 41 unique or cleared recordings |
-| Cards still needing a recording | **36** | Kept in Full catalog and explicitly labeled; never silently substituted with unrelated rain |
+| Cards still needing a recording | **0** | Guarded by tests |
 | Local chooser sources | **18** | Six legacy clips + twelve additions; source aliases are not extra choices |
 | Local name aliases | **23** | Includes legacy saved-mix names sharing the six older clips |
 | Additions with provenance in this pack | **12** | Seven field recordings + five generated noises; 6,765,450 bytes |
@@ -96,7 +100,7 @@ These are MP3 derivatives, not original lossless masters or individual narrated 
 | P0 — new-pack claim review / `docs/audio-licenses/` | Original-page CC0/public-domain grants are documented, not a warranty of all third-party rights. The wood-thrush source page contains historical Content ID complaints. Review/resolve that risk before release; do not promise claim-free use. |
 | P0 — streams / `lib/providers/app_state.dart` | Existing Moodist/Google URLs are configured, not individually rights-cleared or device-verified. Moodist's MIT code licence does not clear its audio; audit original sources and pin/provision approved media. |
 | P0 — listening and device playback | Browser decoding/FFmpeg checks do not establish pleasing levels, clean seams, correct spectrum or iOS/Android audio routing, interruptions, background/lock screen, long timers or fades. A human listening pass and signed-device matrix remain required. |
-| Deferred — missing cards / `lib/models/mixer_catalog.dart` | 36 entries remain review-only without recordings; adding content is not launch hardening. Preserve names/saved levels. Any later additions need real distinct recordings, accurate descriptions and recording-specific grants; never count aliases or make unverified frequency/health claims. |
+| Future cards / `lib/models/mixer_catalog.dart` | The 36 silent entries were removed on 2026-12-23. Any later additions need real distinct recordings, accurate descriptions and recording-specific grants; never count aliases or make unverified frequency/health claims. |
 
 ### Retained original input bytes (unchanged)
 
@@ -141,9 +145,6 @@ Read-only inspection of [`remvze/moodist` at `11c0be2200116a3635880d600fd6953899
 | Rain | Rain on Leaves | Configured stream: `sounds/rain/rain-on-leaves.mp3` |
 | Rain | Urban Rain | Configured stream: [OGG](https://actions.google.com/sounds/v1/weather/rain_on_roof.ogg) |
 | Rain | Heavy Rain | Configured stream: `sounds/rain/heavy-rain.mp3` |
-| Rain | Light Drizzle | **No recording configured** — labeled; no substitute playback |
-| Rain | Rain Cave | **No recording configured** — labeled; no substitute playback |
-| Rain | Tropical Storm | **No recording configured** — labeled; no substitute playback |
 | Nature | Ocean Waves | Bundled loop edit: `assets/sounds/loop_ocean_waves.mp3` |
 | Nature | Mountain Stream | Bundled: `assets/sounds/woodland_stream.mp3` |
 | Nature | Forest Birds | Bundled loop edit: `assets/sounds/loop_forest_birds.mp3` |
@@ -154,67 +155,34 @@ Read-only inspection of [`remvze/moodist` at `11c0be2200116a3635880d600fd6953899
 | Nature | Crickets | Bundled: `assets/sounds/night_crickets.mp3` |
 | Nature | Waterfall | Configured stream: `sounds/nature/waterfall.mp3` |
 | Nature | Frogs | Configured stream: `sounds/animals/frog.mp3` |
-| Nature | Waves on Pebbles | **No recording configured** — labeled; no substitute playback |
-| Nature | Underwater | **No recording configured** — labeled; no substitute playback |
 | Nature | Meadow Breeze | Bundled: `assets/sounds/meadow_wind.mp3` |
-| Nature | Desert Wind | **No recording configured** — labeled; no substitute playback |
-| Nature | Jungle Night | **No recording configured** — labeled; no substitute playback |
-| Nature | Leaves Rustling | **No recording configured** — labeled; no substitute playback |
-| Nature | Mountain Echo | **No recording configured** — labeled; no substitute playback |
 | Places | Coffee Shop | Bundled: `assets/sounds/cafe_ambience.mp3` |
 | Places | Library | Configured stream: `sounds/places/library.mp3` |
 | Places | Office Ambience | Configured stream: `sounds/places/office.mp3` |
-| Places | Church Bells | **No recording configured** — labeled; no substitute playback |
-| Places | Quiet Park | **No recording configured** — labeled; no substitute playback |
-| Places | Street Market | **No recording configured** — labeled; no substitute playback |
 | Places | Temple Bowl | Bundled loop edit: `assets/sounds/loop_tibetan_bowls.mp3` |
-| Places | Zen Garden | **No recording configured** — labeled; no substitute playback |
-| Places | Harbor | **No recording configured** — labeled; no substitute playback |
-| Places | Farmyard | **No recording configured** — labeled; no substitute playback |
-| Transport | Train Track | **No recording configured** — labeled; no substitute playback |
 | Transport | Airplane Cabin | Configured stream: `sounds/transport/airplane.mp3` |
-| Transport | Driving Rain Car | **No recording configured** — labeled; no substitute playback |
 | Transport | Boat Deck | Bundled: `assets/sounds/boat_deck.mp3` |
-| Transport | Subway Train | **No recording configured** — labeled; no substitute playback |
-| Transport | Bicycle Ride | **No recording configured** — labeled; no substitute playback |
 | Transport | Sailing Ship | Configured stream: `sounds/transport/sailboat.mp3` |
 | Transport | Highway Traffic | Configured stream: `sounds/urban/highway.mp3` |
 | Things | Clock Ticking | Configured stream: `sounds/things/clock.mp3` |
-| Things | Fan Noise | **No recording configured** — labeled; no substitute playback |
 | Things | Keyboard Typing | Configured stream: `sounds/things/keyboard.mp3` |
 | Things | Washing Machine | Configured stream: `sounds/things/washing-machine.mp3` |
 | Things | Vinyl Crackle | Configured stream: `sounds/things/vinyl-effect.mp3` |
-| Things | Boiling Kettle | **No recording configured** — labeled; no substitute playback |
 | Things | Bamboo Chimes | Bundled loop edit: `assets/sounds/loop_wind_chimes.mp3` |
-| Things | Page Turning | **No recording configured** — labeled; no substitute playback |
-| Things | Pendulum | **No recording configured** — labeled; no substitute playback |
-| Things | Wind Generator | **No recording configured** — labeled; no substitute playback |
 | Noise | White Noise | Bundled: `assets/sounds/noise_white.mp3` |
 | Noise | Pink Noise | Bundled: `assets/sounds/noise_pink.mp3` |
 | Noise | Brown Noise | Bundled: `assets/sounds/noise_brown.mp3` |
 | Noise | Blue Noise | Bundled: `assets/sounds/noise_blue.mp3` |
 | Noise | Violet Noise | Bundled: `assets/sounds/noise_violet.mp3` |
-| Noise | Grey Noise | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 432Hz Healing | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 528Hz Transformation | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 639Hz Harmonics | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 108Hz Theta Drone | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | Delta Deep Sleep | Configured stream: `sounds/binaural/binaural-delta.wav` |
-| Solfeggio | Alpha Focus Flow | Configured stream: `sounds/binaural/binaural-alpha.wav` |
-| Solfeggio | Beta Energy Boost | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | Gamma Insight | Configured stream: `sounds/binaural/binaural-gamma.wav` |
-| Solfeggio | 174Hz Pain Relief | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 285Hz Cellular | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 396Hz Liberation | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 741Hz Intuition | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 852Hz Awakening | **No recording configured** — labeled; no substitute playback |
-| Solfeggio | 963Hz Crown State | **No recording configured** — labeled; no substitute playback |
+| Tones | Delta Deep Sleep | Configured stream: `sounds/binaural/binaural-delta.wav` |
+| Tones | Alpha Focus Flow | Configured stream: `sounds/binaural/binaural-alpha.wav` |
+| Tones | Gamma Insight | Configured stream: `sounds/binaural/binaural-gamma.wav` |
 
 ## Implementation and verification
 
 The [stability follow-up](PROJECT_GOALS.md) adds confirmed-playback indicators to the independent HTML mixer: unavailable/failed sources do not count or glow, pending loads stay cancelable, and explicit retry leaves healthy loops running. The ten new ambient regressions cover partial failure, playback refusal, timeout, late media events, retry and mode-switch cancellation. This does not establish native readiness/buffering behavior.
 
-- `lib/models/{bundled_recordings,mixer_catalog,vibe_sound_sets}.dart`: 77 cards, 18 source choices, 23 explicit aliases, ten live mixer recipes and new-pack credits.
+- `lib/models/{bundled_recordings,mixer_catalog,vibe_sound_sets}.dart`: 41 cards, 18 source choices, 23 explicit aliases, ten live mixer recipes and new-pack credits.
 - `lib/components/sound_replacement_sheet.dart`, `lib/services/sound_preview_controller.dart`, `lib/providers/{mixer_controller,app_state}.dart`: searchable explicit preview/use, source identity/duplicate guards, level/paused-state preservation, local-only link support and safe load/play errors. Preview request ownership, lifecycle cancellation and gain recovery are retained.
 - `tool/verify_ambient_pack.py`: checks twelve exact output hashes/sizes, seven distinct pinned source identities and per-recording provenance; optionally fully decodes the MP3s and checks duration, non-silence and bounded mono/downsampled levels. It is not a subjective loudness/true-peak/spectrum/seam guarantee. All twelve final files passed full decode/QC on 2026-11-19.
 - Historical pre-hardening checkpoint: **244/244 browser/PWA/source/configuration tests**, including actual playback of all **18** chooser sources, **23** session arrangements and **ten** new live vibe sets; **41/41 Python tests**, including provenance/duplicate/corruption/rebuild guards for both packs. The 23 final arrangements also passed full decode, full-bandwidth stereo loudness/headroom measurement, and 253 pairwise identity-regression checks; those checks do not replace a human listening pass. No skips. New wellbeing, breathing, responsive Meditate/filter and chooser-search regressions are included, along with 15 first-pass library/Meditate cases and two family/filter parity guards. The [simplification evidence](SIMPLE_LIBRARY_FLOW.md#verification-and-limits) records 40 live checks, 93 unchanged protected hashes and 16 additional unexecuted native cases. The subsequent warning follow-up adds 20 preflight/availability regressions and 25 live checks; 148 protected files were unchanged for that earlier browser-only pass. The later requested-preset update replaces only the featured ten recipes, updates their details/purposes and maintains exact independent volume levels: 22 recipe-browser cases, 9 parity guards, 50 live checks and 147 current protected hashes pass. [Current recipe evidence](CURATED_SOUND_MIXES.md). Tests use isolated browser history, not fabricated native data.

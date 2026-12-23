@@ -79,9 +79,9 @@ async function preview(page, name) {
   await page.waitForFunction(() => soundPreviewAudio && !soundPreviewAudio.paused && !soundPreviewLoading && soundPreviewAudio.readyState >= 2);
 }
 
-test('all 75 familiar sounds plus two new cards have working local images', async t => {
+test('all 41 sounds have working local images', async t => {
   const { page } = await open(t);
-  assert.equal(await page.evaluate(() => all.length), 77);
+  assert.equal(await page.evaluate(() => all.length), 41);
   await page.locator('#catalog-review > summary').click();
   await page.locator('#library-full').click();
   assert.equal(await page.locator('[data-sound-options="Soft Rain"] svg circle').count(), 3, 'Options are actual three-dot vectors on the first render');
@@ -240,21 +240,21 @@ test('the explicit eight-second preview limit stops audio and restores mix gain'
   assert.equal(await page.evaluate(() => soundPreviewDuck), 1);
 });
 
-test('unconfigured names are labelled and cannot silently play generic rain', async t => {
+test('online-only names are labelled and cannot silently play generic rain', async t => {
   const { page } = await open(t);
   await page.getByRole('switch', { name: 'Enable Soft Rain', exact: true }).click();
   assert.equal(await page.evaluate(() => players.size), 0);
   await page.locator('#catalog-review > summary').click();
   await page.locator('#library-full').click();
-  const card = page.locator('[data-track="Rain Cave"]');
-  assert.match(await card.locator('.track-info p').innerText(), /No recording configured/);
+  const card = page.locator('[data-track="Rain on Leaves"]');
+  assert.match(await card.locator('.track-info p').innerText(), /Streaming in app/);
   assert.equal(await card.getByRole('switch').isDisabled(), true);
   assert.equal(await page.evaluate(() => players.size), 0);
   assert.equal(await page.evaluate(() => playing), false);
-  await chooser(page, 'Rain Cave');
+  await chooser(page, 'Rain on Leaves');
   await choose(page, 'Ocean Waves');
   await page.locator('#replacement-use').click();
-  assert.equal(await page.evaluate(() => levels['Rain Cave']), undefined);
+  assert.equal(await page.evaluate(() => levels['Rain on Leaves']), undefined);
   assert.equal(await page.evaluate(() => levels['Ocean Waves']), .3);
   assert.equal(await page.evaluate(() => playing), false, 'Replacing a selected but unavailable layer does not autoplay');
   assert.equal(await page.evaluate(() => ambientPlaybackState().active.length), 0);

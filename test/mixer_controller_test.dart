@@ -329,7 +329,7 @@ void main() {
   test(
     'replacing an off card selects the bundled layer at 30 percent without autoplay',
     () {
-      expect(mixer.replaceTrack('Rain Cave', 'Ocean Waves'), isTrue);
+      expect(mixer.replaceTrack('Rain on Leaves', 'Ocean Waves'), isTrue);
       expect(mixer.levels, {'Soft Rain': .3, 'Ocean Waves': .3});
       expect(mixer.isPlaying, isFalse);
     },
@@ -481,6 +481,14 @@ void main() {
     expect(mixer.volume('Forest Birds'), .15);
   });
 
+  test('old mixes skip removed silent sounds but keep every real layer', () {
+    app.savePreset('Old', {'Soft Rain': .4, 'Rain Cave': .5});
+    mixer.applyMix(app.saved.single.volumes, name: 'Old');
+    expect(mixer.levels, {'Soft Rain': .4});
+    expect(app.active, {'Soft Rain': .4});
+    expect(app.saved.single.volumes, {'Soft Rain': .4, 'Rain Cave': .5});
+  });
+
   test('default library is all bundled sources, with honest scoped counts', () {
     expect(mixer.availableOnly, isTrue);
     expect(mixer.category, 'all');
@@ -499,8 +507,8 @@ void main() {
       hasLength(11),
     );
     mixer.setAvailableOnly(false);
-    expect(allMixerTracks.where(mixer.isVisibleTrack), hasLength(77));
-    expect(mixer.categoryCount('rain'), 12);
+    expect(allMixerTracks.where(mixer.isVisibleTrack), hasLength(41));
+    expect(mixer.categoryCount('rain'), 9);
     expect(
       AppState.curatedPresets.values.where(mixer.isVisiblePreset),
       hasLength(18),

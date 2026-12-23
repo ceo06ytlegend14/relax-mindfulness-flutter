@@ -20,7 +20,7 @@ test('preview card names, aliases and choice names mirror the real Dart catalog'
   const dartNames = [...catalogDart.matchAll(/MixerTrack\(\s*'[^']*'\s*,\s*'([^']+)'/g)].map(match => match[1]);
   const previewNames = catalog.flatMap(category => category.tracks.map(track => track.name));
   assert.deepEqual(previewNames, dartNames);
-  assert.equal(previewNames.length, 77);
+  assert.equal(previewNames.length, 41);
   const bundledBlock = recordingsDart.match(/const bundledSoundAssets\s*=\s*<String, String>\{([\s\S]*?)\n\};/)[1];
   const dartLocal = Object.fromEntries([...bundledBlock.matchAll(/'([^']+)'\s*:\s*'([^']+)'/g)].map(match => [match[1], match[2]]));
   assert.deepEqual(local, dartLocal);
@@ -36,7 +36,7 @@ test('source coverage is counted by card name, separately from new recordings an
   const localCards = tracks.filter(track=>local[track.name]);
   const streamOnly = tracks.filter(track=>!local[track.name]&&streams[track.name]);
   const missing = tracks.filter(track=>!configured.has(track.name));
-  assert.deepEqual([localCards.length,streamOnly.length,missing.length],[18,23,36]);
+  assert.deepEqual([localCards.length,streamOnly.length,missing.length],[18,23,0]);
   const manifest = JSON.parse(await read('assets/sounds/ambient_pack.json'));
   assert.equal(manifest.sounds.length,12);
   for(const sound of manifest.sounds){
@@ -151,10 +151,9 @@ test('all ten requested names, main purposes and percentages match the independe
 });
 
 test('requested slider percentages keep the existing native/browser master limiter separate', async () => {
-  const [preview, nativeUI] = await Promise.all([read('design/preview/index.html'), read('lib/screens/sounds_screen.dart')]);
+  const preview = await read('design/preview/index.html');
   assert.match(appDart, /_masterGain = sum > 1\.0 \? \(1\.0 \/ sum\) : 1\.0/);
   assert.match(preview, /const gain = Math\.min\(1, 1 \/ \(sum \|\| 1\)\)/);
-  assert.match(nativeUI, /Individual levels need not total 100%/);
   assert.match(preview, /Individual levels need not total 100%/);
 });
 
@@ -164,14 +163,12 @@ test('bundled native recordings are a mutually exclusive local branch, never a n
   assert.doesNotMatch(appDart, /if \(localAsset != null\) localAsset,\s*if \(url != null\)/);
 });
 
-test('native and preview place the 77-entry inventory behind explicit review without a paid-content gate', async () => {
+test('native and preview place online sounds behind an explicit view without a paid-content gate', async () => {
   const [native, html, workflow] = await Promise.all([
     read('lib/screens/sounds_screen.dart'), read('design/preview/index.html'), read('.github/workflows/quality.yml'),
   ]);
-  assert.match(native, /bool _reviewExpanded = false/);
-  assert.match(native, /if \(expanded\) \.\.\.\[[\s\S]*?ValueKey\('library-full'\)/);
-  assert.match(native, /ValueKey\('library-review-selected'\)/);
-  assert.match(html, /<details id="catalog-review"><summary>Review unfinished catalog<\/summary>[\s\S]*?id="library-full"[\s\S]*?<\/details>/);
-  assert.match(html, /18 bundled sounds, 23 stream-only entries and 36 entries without recordings/);
+  assert.match(native, /ValueKey\('library-more'\)[\s\S]*?setAvailableOnly\(!mixer\.availableOnly\)/);
+  assert.match(html, /<details id="catalog-review"><summary>Show online sounds<\/summary>[\s\S]*?id="library-full"[\s\S]*?<\/details>/);
+  assert.match(html, /23 more sounds stream over the internet/);
   assert.match(workflow, /Check release inventory drift \(not release approval\)[\s\S]*?launch_preflight\.py --inventory-only/);
 });

@@ -43,8 +43,8 @@
 </section>
 <canvas class="wave" id="waveform" aria-hidden="true"></canvas>
 <div class="library-scope" role="group" aria-label="Sound library view"><button class="mix-chip" id="library-available" aria-pressed="true">Available (18)</button></div>
-<details id="catalog-review"><summary>Review unfinished catalog</summary><p id="catalog-review-description">18 bundled sounds, 23 stream-only entries and 36 entries without recordings. Streams are not playable in this browser preview. This view preserves older selections; it is not a 77-playable-sound library.</p><button class="mix-chip" id="library-full" aria-pressed="false">Full catalog (77)</button></details>
-<p class="library-notice" id="library-notice"></p><div class="library-notice" id="library-selection-notice" role="status" hidden><span id="library-selection-description"></span><button id="library-review-selected">Review in Full catalog</button></div>
+<details id="catalog-review"><summary>Show online sounds</summary><p id="catalog-review-description">23 more sounds stream over the internet in the app. They are not playable in this browser preview.</p><button class="mix-chip" id="library-full" aria-pressed="false">All sounds (41)</button></details>
+<p class="library-notice" id="library-notice"></p><div class="library-notice" id="library-selection-notice" role="status" hidden><span id="library-selection-description"></span><button id="library-review-selected">Review in All sounds</button></div>
 <h3 class="section-heading" style="margin:0">CURATED ONE-TAP MIXES</h3>
 <div class="hscroll presets" id="presets" aria-label="Curated mixes"></div>
 <section class="vibe-set-details surface" id="vibe-set-details" aria-labelledby="vibe-set-name" aria-live="polite" hidden>
@@ -73,7 +73,7 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="ambient-loop.js?v=c9049952b8e4"></script>
-<script src="data.js?v=e620155e79ed"></script>
+<script src="data.js?v=32c8d80ffdfd"></script>
 <script>
 'use strict';
 const icons={
@@ -352,7 +352,7 @@ function syncAudio({ retryFailed = false, resumePaused = false } = {}) {
       });
     } catch (_) { failAmbientPlayer(name, state); }
   }
-  if (missing) toast(`Not playable in this preview: ${previewUnavailableNames().join(', ')}. Open Sounds → Full catalog to review. Your selected levels are kept.`);
+  if (missing) toast(`Not playable in this preview: ${previewUnavailableNames().join(', ')}. Open Sounds → All sounds to review. Your selected levels are kept.`);
   refreshAmbientPlayback();
 }
 function start({ expand = true } = {}) {
@@ -451,11 +451,11 @@ function renderLibraryState() {
   }
   $('library-notice').textContent = availableOnly
     ? '18 bundled sounds, ready for your mix.'
-    : 'Catalog review — not 77 playable sounds. App streams and missing recordings are labeled.';
+    : 'Showing all 41 sounds. Online sounds play in the app, not in this preview.';
   const unavailable = Object.entries(levels).filter(([name, value]) => value > 0 && !localAmbientPath(name)).map(([name]) => name);
   $('library-selection-notice').hidden = !unavailable.length;
   $('library-selection-description').textContent = unavailable.length
-    ? `Not playable in this preview: ${unavailable.join(', ')}. Your selected levels are kept. Open Full catalog to review or change these sounds.` : '';
+    ? `Not playable in this preview: ${unavailable.join(', ')}. Your selected levels are kept. Open All sounds to review or change these sounds.` : '';
 }
 function setLibraryScope(available) {
   availableOnly = available;

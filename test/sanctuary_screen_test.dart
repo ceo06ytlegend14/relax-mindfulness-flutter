@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:relax_mindfulness/components/sanctuary_icon.dart';
-import 'package:relax_mindfulness/components/sanctuary_components.dart';
 import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
@@ -106,10 +105,7 @@ void main() {
           width: width,
         );
         expect(find.byKey(const ValueKey('sleep-title')), findsOneWidget);
-        expect(
-          find.text('Good evening. Let the day drift away.'),
-          findsOneWidget,
-        );
+        expect(find.text('Let the day drift away.'), findsOneWidget);
         expect(find.text('31 min remaining'), findsNothing);
         expect(find.text('68%'), findsNothing);
         expect(app.active, isEmpty);
@@ -188,40 +184,60 @@ void main() {
     });
   }
 
-  testWidgets(
-    'all five Sleep mixer controls have large distinct vector symbols',
-    (tester) async {
-      await mountSanctuary(tester, const SleepScreen(), width: 390);
-      final symbols = <SanctuarySymbol>[];
-      for (final label in ['Ocean', 'Rain', 'Wind', 'Thunder', 'Nature']) {
-        final control = find.byKey(ValueKey('quick-$label'));
-        await reveal(tester, control);
-        final icon = tester.widget<SanctuaryIcon>(
-          find.descendant(of: control, matching: find.byType(SanctuaryIcon)),
-        );
-        symbols.add(icon.symbol);
-        final orb = tester.getSize(find.byKey(ValueKey('sleep-orb-$label')));
-        final hitTarget = tester.getSize(control);
-        expect(orb.width, greaterThanOrEqualTo(44));
-        expect(icon.size! / orb.width, closeTo(0.9, 0.01));
-        expect(hitTarget.width, greaterThanOrEqualTo(44));
-        expect(hitTarget.height, greaterThanOrEqualTo(44));
-        expect(icon.glow, isFalse, reason: 'No playback means no active glow');
-        expect(
-          find.descendant(of: control, matching: find.byType(Icon)),
-          findsNothing,
-        );
-      }
-      expect(symbols, [
-        SanctuarySymbol.waves,
-        SanctuarySymbol.rain,
-        SanctuarySymbol.wind,
-        SanctuarySymbol.bolt,
-        SanctuarySymbol.tree,
-      ]);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Sleep leads with one card and leaves mixing to Sounds', (
+    tester,
+  ) async {
+    await mountSanctuary(tester, const SleepScreen(), width: 390);
+    final hero = find.byKey(const ValueKey('moonlit-ocean-journey'));
+    final timer = find.byKey(const ValueKey('sleep-timer-bar'));
+    expect(
+      tester.getRect(hero).bottom,
+      lessThan(tester.getRect(timer).top),
+      reason: 'The journey comes first, its timer second',
+    );
+    expect(
+      find.descendant(of: hero, matching: find.byType(CupertinoButton)),
+      findsOneWidget,
+      reason: 'The hero has a single start button',
+    );
+    for (final gone in [
+      'Continue Listening',
+      'Sleep Sounds Mixer',
+      'Twilight Soft UI Controls',
+    ]) {
+      expect(find.text(gone, skipOffstage: false), findsNothing);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Sleep shows three journeys until all are asked for', (
+    tester,
+  ) async {
+    final app = await mountSanctuary(tester, const SleepScreen(), width: 390);
+    int shown() => sleepStories
+        .where(
+          (story) => find
+              .byKey(ValueKey('story-${story.id}'), skipOffstage: false)
+              .evaluate()
+              .isNotEmpty,
+        )
+        .length;
+    expect(shown(), 3);
+    final all = find.byKey(const ValueKey('all-journeys'));
+    await tester.ensureVisible(all);
+    await tester.pump();
+    expect(find.text('All ${sleepStories.length} journeys'), findsOneWidget);
+    await tester.tap(all);
+    await tester.pump();
+    expect(shown(), sleepStories.length);
+    await tester.ensureVisible(all);
+    await tester.pump();
+    await tester.tap(all);
+    await tester.pump();
+    expect(shown(), 3);
+    expect(app.guidedRequests, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('daily journey begins and pauses the correct session', (
     tester,
@@ -262,7 +278,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('begin-gentle-relief')));
     await tester.pump();
     expect(app.guidedRequests.single, ('Gentle Relief & Comfort', 15));
-    expect(find.text('Bamboo Chimes + Soft Rain'), findsOneWidget);
+    expect(find.text('15 min · Bamboo Chimes + Soft Rain'), findsOneWidget);
     await tester.longPress(
       find.byKey(const ValueKey('practice-gentle-relief')),
     );
@@ -273,7 +289,7 @@ void main() {
   });
 
   testWidgets(
-    'practice options are visible buttons and clipboard errors stay recoverable',
+    'the open practice shows options and clipboard errors stay recoverable',
     (tester) async {
       final app = await mountSanctuary(
         tester,
@@ -284,7 +300,12 @@ void main() {
       final options = find.byKey(
         const ValueKey('practice-options-gentle-relief'),
       );
-      await reveal(tester, options);
+      await reveal(tester, find.byKey(const ValueKey('begin-gentle-relief')));
+      expect(options, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('begin-gentle-relief')));
+      await tester.pump();
+      await tester.ensureVisible(options);
+      await tester.pump();
       await tester.tap(options);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
@@ -321,7 +342,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('confirm-sleep-timer')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(app.timerSeconds, 1800);
-    expect(find.text('Auto-Fade Timer · 30:00'), findsOneWidget);
+    expect(find.text('Sleep timer · 30:00'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('cancel-sleep-timer')));
     await tester.pump();
     expect(app.timerSeconds, isNull);
@@ -369,108 +390,55 @@ void main() {
     },
   );
 
-  testWidgets(
-    'quick mixer toggles independent tracks and keeps selection in sync',
-    (tester) async {
-      final app = await mountSanctuary(tester, const SleepScreen());
-      final ocean = find.byKey(const ValueKey('quick-Ocean'));
-      SanctuaryIcon symbol(String label) => tester.widget<SanctuaryIcon>(
-        find.descendant(
-          of: find.byKey(ValueKey('quick-$label')),
-          matching: find.byType(SanctuaryIcon),
-        ),
-      );
-      await reveal(tester, ocean);
-      expect(symbol('Ocean').glow, isFalse);
-      expect(symbol('Rain').glow, isFalse);
-      await tester.tap(ocean);
-      await tester.pump();
-      expect(app.active, {'Ocean Waves': 0.6});
-      expect(symbol('Ocean').glow, isTrue);
-      expect(symbol('Ocean').color, SanctuaryPalette.mint);
-      expect(symbol('Rain').glow, isFalse);
-      await tester.tap(find.byKey(const ValueKey('quick-Rain')));
-      await tester.pump();
-      expect(app.active, {'Ocean Waves': 0.6, 'Soft Rain': 0.6});
-      expect(symbol('Rain').glow, isTrue);
-      await tester.tap(ocean);
-      await tester.pump();
-      expect(app.active, {'Soft Rain': 0.6});
-      expect(symbol('Ocean').glow, isFalse);
-      expect(symbol('Rain').glow, isTrue);
-      final resume = find.byKey(const ValueKey('resume-sleep-mix'));
-      await tester.ensureVisible(resume);
-      await tester.pump();
-      await tester.tap(resume);
-      await tester.pump();
-      expect(app.active, isEmpty);
-      expect(app.cached, {'Soft Rain': 0.6});
-      expect(symbol('Rain').glow, isFalse);
-      await tester.tap(resume);
-      await tester.pump();
-      expect(app.active, {'Soft Rain': 0.6});
-      expect(symbol('Rain').glow, isTrue);
-    },
-  );
-
-  testWidgets(
-    'continue listening preserves a paused mix and uses real timer progress',
-    (tester) async {
-      final app = await mountSanctuary(tester, const SleepScreen());
-      await tester.tap(find.byKey(const ValueKey('resume-sleep-mix')));
-      await tester.pump();
-      expect(app.active, {'Soft Rain': 0.3});
-      await tester.tap(find.byKey(const ValueKey('resume-sleep-mix')));
-      await tester.pump();
-      expect(app.active, isEmpty);
-      expect(find.text('Resume'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('resume-sleep-mix')));
-      await tester.pump();
-      expect(app.active, {'Soft Rain': 0.3});
-      app.startSleepTimer(30);
-      app.timerSeconds = 900;
-      app.notifyListeners();
-      await tester.pump();
-      expect(find.text('15 min remaining'), findsOneWidget);
-      expect(find.text('50%'), findsOneWidget);
-    },
-  );
-
-  testWidgets('Customize opens the existing Sounds tab', (tester) async {
+  testWidgets('touch and hold saves a journey and brings up My Journeys', (
+    tester,
+  ) async {
     final app = await mountSanctuary(tester, const SleepScreen());
-    await reveal(tester, find.byKey(const ValueKey('customize-sleep-mix')));
-    await tester.tap(find.byKey(const ValueKey('customize-sleep-mix')));
+    final mine = find.byKey(const ValueKey('stories-My Journeys'));
+    final journey = find.byKey(const ValueKey('story-starry-night'));
+    expect(mine, findsNothing, reason: 'No filter before anything is saved');
+    await tester.ensureVisible(journey);
     await tester.pump();
-    expect(app.selectedTab, AppTab.sounds);
+    await tester.longPress(find.text('The Starry Night'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save journey'));
+    await tester.pumpAndSettle();
+    expect(app.libraryFavorites, contains('story-starry-night'));
+    expect(app.guidedRequests, isEmpty);
+    await tester.ensureVisible(mine);
+    await tester.pump();
+    await tester.tap(mine);
+    await tester.pump();
+    expect(journey, findsOneWidget);
+    expect(find.byKey(const ValueKey('story-dreamland')), findsNothing);
+    await tester.longPress(find.text('The Starry Night'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove saved journey'));
+    await tester.pumpAndSettle();
+    expect(app.libraryFavorites, isEmpty);
+    expect(find.text('Your quiet collection'), findsOneWidget);
+    await tester.tap(find.text('Browse all journeys'));
+    await tester.pump();
+    expect(journey, findsOneWidget);
+    expect(mine, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'My Journeys filters saved stories and has a useful empty state',
-    (tester) async {
-      final app = await mountSanctuary(tester, const SleepScreen());
-      await reveal(tester, find.byKey(const ValueKey('stories-My Journeys')));
-      await tester.tap(find.byKey(const ValueKey('stories-My Journeys')));
-      await tester.pump();
-      expect(find.text('Your quiet collection'), findsOneWidget);
-      await tester.tap(find.text('Browse all journeys'));
-      await tester.pump();
-      await reveal(
-        tester,
-        find.byKey(const ValueKey('save-story-starry-night')),
-      );
-      await tester.tap(find.byKey(const ValueKey('save-story-starry-night')));
-      await tester.pump();
-      expect(app.libraryFavorites, contains('story-starry-night'));
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('stories-My Journeys')),
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('stories-My Journeys')));
-      await tester.pump();
-      expect(find.byKey(const ValueKey('story-starry-night')), findsOneWidget);
-      expect(find.byKey(const ValueKey('story-dreamland')), findsNothing);
-    },
-  );
+  testWidgets('the open journey offers its heart', (tester) async {
+    final app = await mountSanctuary(tester, const SleepScreen(), width: 390);
+    final heart = find.byKey(const ValueKey('save-story-starry-night'));
+    final play = find.byKey(const ValueKey('play-story-starry-night'));
+    expect(heart, findsNothing);
+    await tester.ensureVisible(play);
+    await tester.pump();
+    await tester.tap(play);
+    await tester.pump();
+    expect(tester.getSize(heart).width, greaterThanOrEqualTo(44));
+    await tester.tap(heart);
+    await tester.pump();
+    expect(app.libraryFavorites, contains('story-starry-night'));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('stories keep their original title and duration when played', (
     tester,
@@ -513,49 +481,52 @@ void main() {
     },
   );
 
-  testWidgets(
-    'visible Save and Saved keep favorite identities and never begin audio',
-    (tester) async {
-      final app = await mountSanctuary(tester, const MeditationScreen());
-      final dailySave = find.byKey(const ValueKey('daily-practice-save'));
-      await tester.tap(dailySave);
-      expect(app.libraryFavorites, contains('meditation-calm-mountain'));
-      final save = find.byKey(const ValueKey('save-practice-body-rest'));
-      await reveal(tester, save);
-      await tester.tap(save);
-      await tester.pump();
-      final savedFilter = find.byKey(const ValueKey('intent-Saved'));
-      await tester.ensureVisible(savedFilter);
-      await tester.pump();
-      await tester.tap(savedFilter);
-      await tester.pump();
-      expect(
-        tester
-            .widget<SliverList>(find.byType(SliverList))
-            .delegate
-            .estimatedChildCount,
-        1,
-      );
-      await reveal(tester, save);
-      expect(find.byKey(const ValueKey('practice-body-rest')), findsOneWidget);
-      expect(
-        app.libraryFavorites,
-        containsAll(['meditation-calm-mountain', 'meditation-body-rest']),
-      );
-      await tester.tap(save);
-      await tester.pump();
-      expect(
-        find.text(
-          'No saved practices in this collection yet. Tap a heart to keep one here.',
-        ),
-        findsOneWidget,
-      );
-      expect(app.libraryFavorites, {'meditation-calm-mountain'});
-      expect(app.guidedRequests, isEmpty);
-      expect(app.active, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('saving and Saved keep favorite identities and never begin audio', (
+    tester,
+  ) async {
+    final app = await mountSanctuary(tester, const MeditationScreen());
+    final dailySave = find.byKey(const ValueKey('daily-practice-save'));
+    await tester.tap(dailySave);
+    expect(app.libraryFavorites, contains('meditation-calm-mountain'));
+    final practice = find.byKey(const ValueKey('practice-body-rest'));
+    await reveal(tester, practice);
+    await tester.longPress(practice);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save practice'));
+    await tester.pumpAndSettle();
+    final savedFilter = find.byKey(const ValueKey('intent-Saved'));
+    await tester.ensureVisible(savedFilter);
+    await tester.pump();
+    await tester.tap(savedFilter);
+    await tester.pump();
+    expect(
+      tester
+          .widget<SliverList>(find.byType(SliverList))
+          .delegate
+          .estimatedChildCount,
+      1,
+    );
+    await reveal(tester, practice);
+    expect(practice, findsOneWidget);
+    expect(
+      app.libraryFavorites,
+      containsAll(['meditation-calm-mountain', 'meditation-body-rest']),
+    );
+    await tester.longPress(practice);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove saved practice'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'No saved practices in this collection yet. Touch and hold a practice to save it.',
+      ),
+      findsOneWidget,
+    );
+    expect(app.libraryFavorites, {'meditation-calm-mountain'});
+    expect(app.guidedRequests, isEmpty);
+    expect(app.active, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'filtering retains the current session and truthful pause/loading controls',
@@ -627,7 +598,7 @@ void main() {
         );
         final card = find.byKey(const ValueKey('practice-gentle-relief'));
         await reveal(tester, card);
-        expect(tester.getSize(card).height, lessThan(160));
+        expect(tester.getSize(card).height, lessThan(110));
         final art = find.descendant(of: card, matching: find.byType(Image));
         final title = find.descendant(
           of: card,
@@ -635,16 +606,21 @@ void main() {
         );
         expect(tester.getRect(art).right, lessThan(tester.getRect(title).left));
         expect(tester.widget<Text>(title).maxLines, isNull);
-        for (final key in [
+        const options = [
           'save-practice-gentle-relief',
           'practice-options-gentle-relief',
-          'begin-gentle-relief',
-        ]) {
+        ];
+        for (final key in options) {
+          expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+        }
+        expect(app.guidedRequests, isEmpty);
+        await tester.tap(find.byKey(const ValueKey('begin-gentle-relief')));
+        await tester.pump();
+        for (final key in [...options, 'begin-gentle-relief']) {
           final button = find.byKey(ValueKey(key));
           expect(tester.getSize(button), const Size(44, 44));
           expect(button.hitTestable(), findsOneWidget);
         }
-        expect(app.guidedRequests, isEmpty);
         expect(app.active, isEmpty);
         expect(tester.takeException(), isNull);
       },
@@ -662,7 +638,7 @@ void main() {
       );
       for (final key in [
         'daily-practice-save',
-        'save-practice-gentle-relief',
+        'begin-gentle-relief',
         'begin-body-rest',
         'browse-practices',
       ]) {

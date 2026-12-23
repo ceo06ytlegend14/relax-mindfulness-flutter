@@ -11,7 +11,6 @@ import 'package:relax_mindfulness/models/sanctuary_catalog.dart';
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
 import 'package:relax_mindfulness/theme/mixer_theme.dart';
-import 'package:relax_mindfulness/theme/neumorphism_demo.dart';
 
 class SleepScreen extends StatefulWidget {
   const SleepScreen({super.key});
@@ -23,14 +22,10 @@ class SleepScreen extends StatefulWidget {
 class _SleepScreenState extends State<SleepScreen> {
   Duration _selectedDuration = const Duration(minutes: 30);
   bool _savedStoriesOnly = false;
+  bool _showAllStories = false;
 
-  static const _quickTracks = [
-    ('Ocean', SanctuarySymbol.waves, 'Ocean Waves'),
-    ('Rain', SanctuarySymbol.rain, 'Soft Rain'),
-    ('Wind', SanctuarySymbol.wind, 'Soothing Breeze'),
-    ('Thunder', SanctuarySymbol.bolt, 'Thunderstorm'),
-    ('Nature', SanctuarySymbol.tree, 'Mountain Stream'),
-  ];
+  /// Journeys shown before "All journeys" is opened.
+  static const _firstStories = 3;
 
   Future<void> _showTimerPicker() async {
     final app = context.read<AppState>();
@@ -86,68 +81,18 @@ class _SleepScreenState extends State<SleepScreen> {
         : 'Loading…';
   }
 
-  void _toggleQuickTrack(String name) {
-    HapticFeedback.selectionClick();
+  Future<void> _showStoryActions(SleepStory story) async {
     final app = context.read<AppState>();
-    final mixer = context.read<MixerController>();
-    // An unavailable selected layer is a retry, not a fresh 60% selection.
-    // Do not restart healthy layers or discard other failed selected levels.
-    if (mixer.retryTrack(name)) return;
-    final levels = Map<String, double>.of(app.requestedAmbientTracks);
-    if (app.getTrackVolume(name) > 0) {
-      levels.remove(name);
-    } else {
-      levels[name] = 0.6;
-    }
-    // Start only the actual quick selection, not an unrelated paused preset.
-    mixer.applyMix(levels);
-  }
-
-  void _toggleLastMix() {
-    final app = context.read<AppState>();
-    final mixer = context.read<MixerController>();
-    if (app.hasAmbientPlaybackRequest) {
-      mixer.togglePlayback();
-    } else {
-      final selected = Map<String, double>.of(mixer.levels)
-        ..removeWhere((_, volume) => volume <= 0);
-      mixer.applyMix(
-        selected.isEmpty ? {'Soft Rain': 0.3} : selected,
-        name: mixer.preset,
-      );
-    }
-  }
-
-  Future<void> _showLibrary({bool savedOnly = false}) async {
-    final app = context.read<AppState>();
-    final saved = app.presets.toList();
-    final choice = await showCupertinoModalPopup<String>(
+    final saved = app.isFavoriteSoundId(story.favoriteId);
+    final save = await showCupertinoModalPopup<bool>(
       context: context,
       builder: (context) => CupertinoActionSheet(
-        title: Text(savedOnly ? 'Your soundscapes' : 'Wind Down Playlist'),
-        message: Text(
-          savedOnly
-              ? saved.isEmpty
-                    ? 'Save a mix in Sounds to keep your favorite nighttime rituals here.'
-                    : 'Your saved mixes, ready for another quiet evening.'
-              : 'Each soundscape starts an auto-fade timer for its listed duration.',
-        ),
+        title: Text(story.title),
+        message: Text('${story.minutes} min · ${story.sourceLabel}'),
         actions: [
-          if (savedOnly)
-            for (var i = 0; i < saved.length; i++)
-              CupertinoActionSheetAction(
-                onPressed: () => Navigator.pop(context, 'saved-$i'),
-                child: Text(saved[i].name),
-              ),
-          if (!savedOnly)
-            for (final item in sleepSoundscapes)
-              CupertinoActionSheetAction(
-                onPressed: () => Navigator.pop(context, item.id),
-                child: Text('${item.title} · ${item.minutes} min'),
-              ),
           CupertinoActionSheetAction(
-            onPressed: () => Navigator.pop(context, 'mixer'),
-            child: const Text('Open sound mixer'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(saved ? 'Remove saved journey' : 'Save journey'),
           ),
         ],
         cancelButton: CupertinoActionSheetAction(
@@ -156,22 +101,7 @@ class _SleepScreenState extends State<SleepScreen> {
         ),
       ),
     );
-    if (!mounted || choice == null) return;
-    if (choice == 'mixer') {
-      app.setTab(AppTab.sounds);
-    } else if (choice.startsWith('saved-')) {
-      final index = int.tryParse(choice.substring(6));
-      if (index != null && index >= 0 && index < saved.length) {
-        context.read<MixerController>().applyMix(
-          saved[index].volumes,
-          name: saved[index].name,
-        );
-      }
-    } else {
-      for (final item in sleepSoundscapes) {
-        if (item.id == choice) _playSoundscape(item);
-      }
-    }
+    if (save == true && mounted) app.toggleFavorite(story.favoriteId);
   }
 
   @override
@@ -189,12 +119,15 @@ class _SleepScreenState extends State<SleepScreen> {
             oceanRequested &&
             app.isAmbientTrackPlaying('Ocean Waves') &&
             app.isAmbientTrackPlaying('Soft Rain');
-        final stories = sleepStories
-            .where(
-              (story) =>
-                  !_savedStoriesOnly || app.isFavoriteSoundId(story.favoriteId),
-            )
-            .toList();
+        final savedStories = [
+          for (final story in sleepStories)
+            if (app.isFavoriteSoundId(story.favoriteId)) story,
+        ];
+        final stories = _savedStoriesOnly
+            ? savedStories
+            : _showAllStories
+            ? sleepStories
+            : sleepStories.take(_firstStories).toList();
         return SanctuaryPageScaffold(
           child: Stack(
             children: [
@@ -229,32 +162,13 @@ class _SleepScreenState extends State<SleepScreen> {
                                 ),
                               ),
                             ),
-                            SizedBox(height: m.space(12)),
-                            Row(
-                              children: [
-                                SanctuaryIcon(
-                                  SanctuarySymbol.moon,
-                                  size: m.font(21, min: 14),
-                                  color: SanctuaryPalette.gold,
-                                ),
-                                SizedBox(width: m.space(9)),
-                                Expanded(
-                                  child: Text(
-                                    'Good evening. Let the day drift away.',
-                                    style: m.sans(
-                                      21,
-                                      min: 12,
-                                      color: SanctuaryPalette.mist,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: m.space(22)),
-                            _TimerBar(
-                              metrics: m,
-                              app: app,
-                              onSet: _showTimerPicker,
+                            Text(
+                              'Let the day drift away.',
+                              style: m.sans(
+                                21,
+                                min: 12,
+                                color: SanctuaryPalette.mist,
+                              ),
                             ),
                             SizedBox(height: m.space(22)),
                             _OceanJourney(
@@ -267,29 +181,14 @@ class _SleepScreenState extends State<SleepScreen> {
                                   ? mixer.togglePlayback()
                                   : _playSoundscape(oceanSleepJourney),
                             ),
-                            SizedBox(height: m.space(18)),
-                            SleepSectionHeading(
-                              'Continue Listening',
-                              metrics: m,
-                              action: 'See All',
-                              actionKey: const ValueKey('saved-soundscapes'),
-                              onAction: () => _showLibrary(savedOnly: true),
-                            ),
-                            SizedBox(height: m.space(8)),
-                            _ContinueListening(
+                            SizedBox(height: m.space(22)),
+                            _TimerBar(
                               metrics: m,
                               app: app,
-                              mixer: mixer,
-                              onPressed: _toggleLastMix,
+                              onSet: _showTimerPicker,
                             ),
-                            SizedBox(height: m.space(20)),
-                            SleepSectionHeading(
-                              'Wind Down Playlist',
-                              metrics: m,
-                              action: 'See All',
-                              actionKey: const ValueKey('all-soundscapes'),
-                              onAction: _showLibrary,
-                            ),
+                            SizedBox(height: m.space(34)),
+                            SleepSectionHeading('Wind down', metrics: m),
                             SizedBox(height: m.space(10)),
                             SingleChildScrollView(
                               key: const ValueKey('sleep-winddown-tray'),
@@ -330,113 +229,38 @@ class _SleepScreenState extends State<SleepScreen> {
                                 ],
                               ),
                             ),
-                            SizedBox(height: m.space(24)),
+                            SizedBox(height: m.space(34)),
                             SleepSectionHeading(
-                              'Sleep Sounds Mixer',
+                              'Nighttime journeys',
                               metrics: m,
-                              action: 'Customize',
-                              actionKey: const ValueKey('customize-sleep-mix'),
-                              onAction: () => app.setTab(AppTab.sounds),
                             ),
-                            SizedBox(height: m.space(8)),
-                            Container(
-                              key: const ValueKey('sleep-quick-mixer'),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: m.space(13),
-                                vertical: m.space(17),
-                              ),
-                              decoration: sleepSurface(
-                                radius: math.max(17.0, m.space(28)),
-                                glow: true,
-                              ),
-                              child: Column(
+                            SizedBox(height: m.space(10)),
+                            // The filter earns its place once something is saved.
+                            if (savedStories.isNotEmpty ||
+                                _savedStoriesOnly) ...[
+                              Row(
                                 children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (final track in _quickTracks)
-                                        Expanded(
-                                          child: Semantics(
-                                            label:
-                                                '${track.$1} sleep sound, ${app.ambientTrackStatus(track.$3).label}',
-                                            value:
-                                                '${(app.getTrackVolume(track.$3) * 100).round()} percent requested',
-                                            toggled:
-                                                app.getTrackVolume(track.$3) >
-                                                0,
-                                            button: true,
-                                            onTap: () =>
-                                                _toggleQuickTrack(track.$3),
-                                            excludeSemantics: true,
-                                            child: _QuickTrack(
-                                              label: track.$1,
-                                              icon: track.$2,
-                                              volume:
-                                                  app.activeAmbientTracks[track
-                                                      .$3] ??
-                                                  0,
-                                              metrics: m,
-                                              onPressed: () =>
-                                                  _toggleQuickTrack(track.$3),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  if (mixer.isPreparing ||
-                                      mixer.hasPlaybackError ||
-                                      (mixer.hasPlaybackRequest &&
-                                          !mixer.isPlaying)) ...[
-                                    SizedBox(height: m.space(12)),
-                                    Semantics(
-                                      liveRegion: true,
-                                      child: Text(
-                                        mixer.playbackStatusLabel,
-                                        key: const ValueKey('sleep-mix-status'),
-                                        textAlign: TextAlign.center,
-                                        style: m.sans(
-                                          18,
-                                          min: 11,
-                                          color: SanctuaryPalette.mist,
-                                        ),
-                                      ),
+                                  _StoryFilter(
+                                    label: 'All',
+                                    selected: !_savedStoriesOnly,
+                                    metrics: m,
+                                    onPressed: () => setState(
+                                      () => _savedStoriesOnly = false,
                                     ),
-                                  ],
+                                  ),
+                                  SizedBox(width: m.space(10)),
+                                  _StoryFilter(
+                                    label: 'My Journeys',
+                                    selected: _savedStoriesOnly,
+                                    metrics: m,
+                                    onPressed: () => setState(
+                                      () => _savedStoriesOnly = true,
+                                    ),
+                                  ),
                                 ],
                               ),
-                            ),
-                            SizedBox(height: m.space(32)),
-                            Text(
-                              'Nighttime Journeys',
-                              style: m.sans(
-                                32,
-                                min: 22,
-                                weight: FontWeight.w700,
-                                tracking: -0.8,
-                              ),
-                            ),
-                            SizedBox(height: m.space(17)),
-                            Row(
-                              children: [
-                                _StoryFilter(
-                                  label: 'All',
-                                  selected: !_savedStoriesOnly,
-                                  metrics: m,
-                                  onPressed: () =>
-                                      setState(() => _savedStoriesOnly = false),
-                                ),
-                                SizedBox(width: m.space(10)),
-                                _StoryFilter(
-                                  label: 'My Journeys',
-                                  selected: _savedStoriesOnly,
-                                  metrics: m,
-                                  onPressed: () =>
-                                      setState(() => _savedStoriesOnly = true),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: m.space(14)),
+                              SizedBox(height: m.space(10)),
+                            ],
                             if (stories.isEmpty)
                               _EmptyStories(
                                 metrics: m,
@@ -445,7 +269,7 @@ class _SleepScreenState extends State<SleepScreen> {
                               ),
                             for (final story in stories)
                               Padding(
-                                padding: EdgeInsets.only(bottom: m.space(12)),
+                                padding: EdgeInsets.only(bottom: m.space(8)),
                                 child: _StoryCard(
                                   story: story,
                                   metrics: m,
@@ -455,8 +279,11 @@ class _SleepScreenState extends State<SleepScreen> {
                                   playing:
                                       app.isGuidedPlaying &&
                                       app.currentGuidedTitle == story.title,
+                                  current:
+                                      app.currentGuidedTitle == story.title,
                                   onSave: () =>
                                       app.toggleFavorite(story.favoriteId),
+                                  onOptions: () => _showStoryActions(story),
                                   onPlay: () {
                                     if (app.isGuidedPlaying &&
                                         app.currentGuidedTitle == story.title) {
@@ -470,70 +297,36 @@ class _SleepScreenState extends State<SleepScreen> {
                                   },
                                 ),
                               ),
-                            SizedBox(height: m.space(12)),
-                            Text(
-                              'Different ambient mixes made from existing library recordings, repeating about every 30 seconds. No spoken stories or individual downloads.',
-                              style: m.sans(
-                                16,
-                                min: 11,
-                                color: SanctuaryPalette.mist,
-                                height: 1.5,
-                              ),
-                            ),
-                            SizedBox(height: m.space(28)),
-                            CupertinoButton(
-                              padding: EdgeInsets.zero,
-                              onPressed: () {
-                                HapticFeedback.lightImpact();
-                                Navigator.of(context).push(
-                                  CupertinoPageRoute<void>(
-                                    builder: (_) =>
-                                        const NeumorphismDemoScreen(),
+                            if (!_savedStoriesOnly)
+                              Center(
+                                child: CupertinoButton(
+                                  key: const ValueKey('all-journeys'),
+                                  onPressed: () => setState(
+                                    () => _showAllStories = !_showAllStories,
                                   ),
-                                );
-                              },
-                              child: Container(
-                                padding: EdgeInsets.all(m.space(20)),
-                                decoration: sleepSurface(radius: m.space(22)),
-                                child: Row(
-                                  children: [
-                                    SanctuaryIcon(
-                                      SanctuarySymbol.moon,
-                                      size: m.font(33, min: 25),
-                                      color: SanctuaryPalette.lavender,
+                                  child: Text(
+                                    _showAllStories
+                                        ? 'Show fewer journeys'
+                                        : 'All ${sleepStories.length} journeys',
+                                    style: m.sans(
+                                      22,
+                                      min: 13,
+                                      color: MixerTheme.mintLight,
                                     ),
-                                    SizedBox(width: m.space(16)),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Twilight Soft UI Controls',
-                                            style: m.sans(
-                                              22,
-                                              min: 14,
-                                              weight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          SizedBox(height: m.space(4)),
-                                          Text(
-                                            'Haptic dials, mood orb & night sky',
-                                            style: m.sans(
-                                              17,
-                                              min: 11,
-                                              color: SanctuaryPalette.mist,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    SanctuaryIcon(
-                                      SanctuarySymbol.chevronRight,
-                                      size: m.font(22, min: 15),
-                                      color: SanctuaryPalette.lavender,
-                                    ),
-                                  ],
+                                  ),
+                                ),
+                              ),
+                            SizedBox(height: m.space(8)),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Text(
+                                'Touch and hold a journey to save it.\nRepeating 30-second ambient mixes, no spoken stories.',
+                                textAlign: TextAlign.center,
+                                style: m.sans(
+                                  16,
+                                  min: 11,
+                                  color: SanctuaryPalette.mist,
+                                  height: 1.5,
                                 ),
                               ),
                             ),
@@ -572,7 +365,7 @@ class _TimerBar extends StatelessWidget {
       key: const ValueKey('sleep-timer-bar'),
       constraints: BoxConstraints(minHeight: math.max(52.0, m.space(68))),
       padding: EdgeInsets.symmetric(horizontal: m.space(23)),
-      decoration: sleepSurface(radius: 100, glow: true),
+      decoration: sleepSurface(radius: 100, glow: app.isSleepTimerRunning),
       child: Row(
         children: [
           SanctuaryIcon(
@@ -583,9 +376,7 @@ class _TimerBar extends StatelessWidget {
           SizedBox(width: m.space(13)),
           Expanded(
             child: Text(
-              app.isSleepTimerRunning
-                  ? 'Auto-Fade Timer · $time'
-                  : 'Set Sleep Auto-Fade Timer',
+              app.isSleepTimerRunning ? 'Sleep timer · $time' : 'Sleep timer',
               style: m.sans(
                 22,
                 min: 12.5,
@@ -735,42 +526,9 @@ class _OceanJourney extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Spacer(),
-                      Semantics(
-                        label: pendingLabel != null
-                            ? 'Cancel pending Ocean Sleep'
-                            : playing
-                            ? 'Pause Ocean Sleep'
-                            : 'Start Ocean Sleep',
-                        button: true,
-                        child: CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          minSize: 44,
-                          onPressed: onPressed,
-                          child: Container(
-                            width: math.max(36.0, m.space(46)),
-                            height: math.max(36.0, m.space(46)),
-                            decoration: BoxDecoration(
-                              color: const Color(0xE62B2D66),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: SanctuaryIcon(
-                                pendingLabel != null
-                                    ? SanctuarySymbol.close
-                                    : playing
-                                    ? SanctuarySymbol.pause
-                                    : SanctuarySymbol.chevronRight,
-                                size: m.font(26, min: 19),
-                                color: SanctuaryPalette.mint,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
-                  SizedBox(height: m.space(5)),
+                  SizedBox(height: m.space(16)),
                   Text(
                     'Ocean Sleep',
                     style: m.sans(
@@ -783,38 +541,11 @@ class _OceanJourney extends StatelessWidget {
                   ),
                   SizedBox(height: m.space(5)),
                   Text(
-                    pendingLabel ?? 'Deep Relaxation',
-                    style: m.sans(28, min: 16, color: const Color(0xFFD3E0FF)),
+                    pendingLabel ??
+                        '${oceanSleepJourney.minutes} min · Ocean + Rain',
+                    style: m.sans(23, min: 13, color: const Color(0xFFD3E0FF)),
                   ),
-                  SizedBox(height: m.space(23)),
-                  Row(
-                    children: [
-                      SanctuaryIcon(
-                        SanctuarySymbol.clock,
-                        size: m.font(23, min: 14),
-                        color: const Color(0xFFCCDCF6),
-                      ),
-                      SizedBox(width: m.space(8)),
-                      Text('45 min', style: m.sans(20, min: 12)),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: m.space(17)),
-                        child: Text(
-                          '|',
-                          style: m.sans(20, color: SanctuaryPalette.mist),
-                        ),
-                      ),
-                      SanctuaryIcon(
-                        SanctuarySymbol.waves,
-                        size: m.font(24, min: 15),
-                        color: const Color(0xFFCCDCF6),
-                      ),
-                      SizedBox(width: m.space(8)),
-                      Flexible(
-                        child: Text('Ocean + Rain', style: m.sans(20, min: 12)),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: m.space(23)),
+                  SizedBox(height: m.space(30)),
                   SanctuaryPillButton(
                     buttonKey: const ValueKey('begin-ocean-sleep'),
                     label: pendingLabel != null
@@ -836,151 +567,6 @@ class _OceanJourney extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ContinueListening extends StatelessWidget {
-  const _ContinueListening({
-    required this.metrics,
-    required this.app,
-    required this.mixer,
-    required this.onPressed,
-  });
-  final SanctuaryMetrics metrics;
-  final AppState app;
-  final MixerController mixer;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = metrics;
-    final selected =
-        mixer.levels.entries.where((entry) => entry.value > 0).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-    final mainTrack = selected.isEmpty ? 'Soft Rain' : selected.first.key;
-    final playing = mixer.isPlaying;
-    final preparing = mixer.isPreparing;
-    final hasTimer =
-        app.isSleepTimerRunning && (app.sleepTimerTotalSec ?? 0) > 0;
-    final progress = hasTimer
-        ? (1 - (app.sleepTimerRemainingSec ?? 0) / app.sleepTimerTotalSec!)
-              .clamp(0.0, 1.0)
-              .toDouble()
-        : selected.isEmpty
-        ? 0.3
-        : selected.first.value;
-    final title =
-        mixer.preset ??
-        (selected.length <= 1
-            ? mainTrack
-            : '$mainTrack + ${selected.length - 1} more');
-    return Container(
-      key: const ValueKey('continue-listening'),
-      padding: EdgeInsets.all(m.space(12)),
-      decoration: sleepSurface(radius: m.space(22)),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(m.space(16)),
-            child: Image.asset(
-              mixer.preset == oceanSleepJourney.title
-                  ? oceanSleepJourney.artwork
-                  : sleepArtworkForTrack(mainTrack),
-              width: math.max(44.0, m.space(80)),
-              height: math.max(52.0, m.space(80)),
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-            ),
-          ),
-          SizedBox(width: m.space(18)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: m.sans(
-                    24,
-                    min: 14,
-                    weight: FontWeight.w600,
-                    height: 1.2,
-                    tracking: -0.4,
-                  ),
-                ),
-                SizedBox(height: m.space(5)),
-                Text(
-                  preparing ||
-                          mixer.hasPlaybackError ||
-                          (mixer.hasPlaybackRequest && !playing)
-                      ? mixer.playbackStatusLabel
-                      : hasTimer
-                      ? '${((app.sleepTimerRemainingSec ?? 0) / 60).ceil()} min remaining'
-                      : playing
-                      ? 'Your nighttime soundscape'
-                      : 'Your soundscape, ready when you are',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: m.sans(18, min: 11, color: SanctuaryPalette.mist),
-                ),
-                SizedBox(height: m.space(10)),
-                Row(
-                  children: [
-                    Text(
-                      hasTimer ? 'Auto-fade' : 'Level',
-                      style: m.sans(13, min: 9, color: SanctuaryPalette.mist),
-                    ),
-                    SizedBox(width: m.space(8)),
-                    Expanded(
-                      child: Semantics(
-                        label: hasTimer
-                            ? 'Auto-fade timer elapsed'
-                            : '$mainTrack volume',
-                        value: '${(progress * 100).round()} percent',
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 4,
-                            color: SanctuaryPalette.mint,
-                            backgroundColor: const Color(0xFF2E3266),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: m.space(10)),
-                    Text(
-                      '${(progress * 100).round()}%',
-                      style: m.sans(16, min: 10, weight: FontWeight.w500),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: m.space(16)),
-          SanctuaryPillButton(
-            buttonKey: const ValueKey('resume-sleep-mix'),
-            label: preparing
-                ? 'Cancel'
-                : playing
-                ? 'Pause'
-                : app.cachedVolumes.isNotEmpty || mixer.hasPlaybackRequest
-                ? 'Resume'
-                : 'Play',
-            metrics: m,
-            symbol: preparing
-                ? SanctuarySymbol.close
-                : playing
-                ? SanctuarySymbol.pause
-                : SanctuarySymbol.play,
-            quiet: true,
-            onPressed: onPressed,
-          ),
-        ],
       ),
     );
   }
@@ -1131,107 +717,6 @@ class _SoundscapeCard extends StatelessWidget {
   }
 }
 
-class _QuickTrack extends StatelessWidget {
-  const _QuickTrack({
-    required this.label,
-    required this.icon,
-    required this.volume,
-    required this.metrics,
-    required this.onPressed,
-  });
-  final String label;
-  final SanctuarySymbol icon;
-  final double volume;
-  final SanctuaryMetrics metrics;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = metrics;
-    final active = volume > 0;
-    final orbSize = math.max(44.0, m.space(72));
-    return Semantics(
-      label: '$label sleep sound',
-      toggled: active,
-      button: true,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: CupertinoButton(
-        key: ValueKey('quick-$label'),
-        padding: EdgeInsets.zero,
-        minSize: 44,
-        onPressed: onPressed,
-        child: Column(
-          children: [
-            Container(
-              key: ValueKey('sleep-orb-$label'),
-              width: orbSize,
-              height: orbSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: active
-                      ? const [Color(0xFF5B5EF0), Color(0xFF2B2D66)]
-                      : const [Color(0xFF34367A), Color(0xFF1A1B46)],
-                ),
-                border: Border.all(
-                  color:
-                      (active ? SanctuaryPalette.mint : SanctuaryPalette.mist)
-                          .withOpacity(active ? 0.55 : 0.12),
-                ),
-                boxShadow: active
-                    ? const [
-                        BoxShadow(color: Color(0x3356EBCB), blurRadius: 16),
-                      ]
-                    : null,
-              ),
-              // Keep the large outline symbols from the preferred Sleep look,
-              // instead of a tiny glyph floating inside a much larger disc.
-              child: Center(
-                child: SanctuaryIcon(
-                  icon,
-                  size: orbSize * 0.9,
-                  glow: active,
-                  color: active
-                      ? SanctuaryPalette.mint
-                      : label == 'Thunder'
-                      ? SanctuaryPalette.gold
-                      : const Color(0xFFD7E6FF),
-                ),
-              ),
-            ),
-            SizedBox(height: m.space(9)),
-            Text(
-              label,
-              maxLines: 1,
-              style: m.sans(
-                18,
-                min: 11,
-                weight: active ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-            SizedBox(height: m.space(7)),
-            Container(
-              width: math.max(28.0, m.space(64)),
-              height: 3,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: const Color(0xFF52607B),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: volume.clamp(0.0, 1.0).toDouble(),
-                child: const ColoredBox(color: SanctuaryPalette.mint),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _StoryFilter extends StatelessWidget {
   const _StoryFilter({
     required this.label,
@@ -1274,105 +759,119 @@ class _StoryFilter extends StatelessWidget {
   );
 }
 
+/// Picture, name and play. The heart shows on the journey that is open; any
+/// other journey is saved with a touch and hold.
 class _StoryCard extends StatelessWidget {
   const _StoryCard({
     required this.story,
     required this.metrics,
     required this.saved,
     required this.playing,
+    required this.current,
     required this.onSave,
+    required this.onOptions,
     required this.onPlay,
   });
   final SleepStory story;
   final SanctuaryMetrics metrics;
-  final bool saved, playing;
-  final VoidCallback onSave, onPlay;
+  final bool saved, playing, current;
+  final VoidCallback onSave, onOptions, onPlay;
 
   @override
   Widget build(BuildContext context) {
     final m = metrics;
-    return Container(
-      key: ValueKey('story-${story.id}'),
-      padding: EdgeInsets.all(m.space(14)),
-      decoration: sleepSurface(radius: m.space(20)),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(m.space(13)),
-            child: Image.asset(
-              story.artwork,
-              width: math.max(48.0, m.space(76)),
-              height: math.max(56.0, m.space(76)),
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-            ),
-          ),
-          SizedBox(width: m.space(17)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  story.title,
-                  style: m.sans(23, min: 14, weight: FontWeight.w600),
+    return Semantics(
+      hint: 'Long press for save options',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: onOptions,
+        child: Container(
+          key: ValueKey('story-${story.id}'),
+          padding: EdgeInsets.all(m.space(14)),
+          decoration: current
+              ? sleepSurface(radius: m.space(28), glow: true)
+              : null,
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(m.space(20)),
+                child: Image.asset(
+                  story.artwork,
+                  width: math.max(52.0, m.space(88)),
+                  height: math.max(52.0, m.space(88)),
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
                 ),
-                SizedBox(height: m.space(5)),
-                Text(
-                  '${story.minutes} min · Ambient mix',
-                  style: m.sans(17, min: 11, color: SanctuaryPalette.mist),
+              ),
+              SizedBox(width: m.space(20)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      story.title,
+                      style: m.sans(24, min: 14.5, weight: FontWeight.w600),
+                    ),
+                    SizedBox(height: m.space(5)),
+                    Text(
+                      '${story.minutes} min · ${story.sourceLabel}',
+                      key: ValueKey('story-sources-${story.id}'),
+                      style: m.sans(
+                        17,
+                        min: 11,
+                        color: SanctuaryPalette.mist,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: m.space(5)),
-                Text(
-                  story.sourceLabel,
-                  key: ValueKey('story-sources-${story.id}'),
-                  style: m.sans(
-                    17,
-                    min: 11,
-                    color: SanctuaryPalette.mint,
-                    height: 1.4,
+              ),
+              if (current)
+                CupertinoButton(
+                  key: ValueKey('save-story-${story.id}'),
+                  padding: EdgeInsets.zero,
+                  minSize: 44,
+                  onPressed: onSave,
+                  child: Semantics(
+                    label: '${saved ? 'Unsave' : 'Save'} ${story.title}',
+                    button: true,
+                    child: SanctuaryIcon(
+                      saved ? SanctuarySymbol.heartFill : SanctuarySymbol.heart,
+                      size: m.font(26, min: 20),
+                      color: saved
+                          ? SanctuaryPalette.mint
+                          : SanctuaryPalette.mist,
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          CupertinoButton(
-            key: ValueKey('save-story-${story.id}'),
-            padding: EdgeInsets.zero,
-            minSize: 44,
-            onPressed: onSave,
-            child: Semantics(
-              label: '${saved ? 'Unsave' : 'Save'} ${story.title}',
-              button: true,
-              child: SanctuaryIcon(
-                saved ? SanctuarySymbol.heartFill : SanctuarySymbol.heart,
-                size: m.font(26, min: 20),
-                color: saved ? SanctuaryPalette.mint : SanctuaryPalette.mist,
-              ),
-            ),
-          ),
-          CupertinoButton(
-            key: ValueKey('play-story-${story.id}'),
-            padding: EdgeInsets.zero,
-            minSize: 44,
-            onPressed: onPlay,
-            child: Semantics(
-              label: '${playing ? 'Pause' : 'Play'} ${story.title}',
-              button: true,
-              child: Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: MixerTheme.softControl,
-                ),
-                child: SanctuaryIcon(
-                  playing ? SanctuarySymbol.pause : SanctuarySymbol.play,
-                  size: m.font(23, min: 18),
-                  color: SanctuaryPalette.mint,
+              CupertinoButton(
+                key: ValueKey('play-story-${story.id}'),
+                padding: EdgeInsets.zero,
+                minSize: 44,
+                onPressed: onPlay,
+                child: Semantics(
+                  label: '${playing ? 'Pause' : 'Play'} ${story.title}',
+                  button: true,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: MixerTheme.softControl,
+                    ),
+                    child: Center(
+                      child: SanctuaryIcon(
+                        playing ? SanctuarySymbol.pause : SanctuarySymbol.play,
+                        size: m.font(23, min: 18),
+                        color: SanctuaryPalette.mint,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1402,7 +901,7 @@ class _EmptyStories extends StatelessWidget {
         ),
         SizedBox(height: metrics.space(7)),
         Text(
-          'Tap the heart on a journey to keep it close.',
+          'Touch and hold a journey to keep it close.',
           style: metrics.sans(19, min: 12, color: SanctuaryPalette.mist),
           textAlign: TextAlign.center,
         ),

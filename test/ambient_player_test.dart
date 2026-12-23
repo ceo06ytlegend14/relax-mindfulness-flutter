@@ -167,6 +167,11 @@ void main() {
           find.byKey(const ValueKey('sanctuary-mini-player')),
           findsOneWidget,
         );
+        expect(
+          find.byKey(const ValueKey('mixer-play')),
+          findsNothing,
+          reason: 'One pause button: the mini-player owns it',
+        );
         await tapAmbient(tester, 'open-mini-player');
         expect(find.byType(AmbientPlayerOverlay), findsOneWidget);
         expect(state.app.activeAmbientTracks, {
@@ -297,12 +302,12 @@ void main() {
     final state = await mountAmbientPlayer(tester);
     await tapAmbient(tester, 'minimize-ambient-player');
     for (final target in const [
+      (AppTab.home, 'home-dashboard-scroll', 'Your wellbeing'),
       (
-        AppTab.home,
-        'home-dashboard-scroll',
-        'No rush. Your quiet moment is here.',
+        AppTab.sounds,
+        'ambient-mixer-scroll',
+        'Touch and hold a sound to add or remove a favorite.',
       ),
-      (AppTab.sounds, 'ambient-mixer-scroll', 'Your wellbeing dashboard  →'),
     ]) {
       state.app.setTab(target.$1);
       await tester.pump();

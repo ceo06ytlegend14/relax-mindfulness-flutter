@@ -155,93 +155,48 @@ class HomeScreen extends StatelessWidget {
                         metrics: m,
                         onToggle: () => _toggleSoundscape(app, mixer),
                       ),
-                      SizedBox(height: m.space(44)),
-                      _HomeSectionHeading('Explore', metrics: m),
-                      SizedBox(height: m.space(18)),
-                      _Rise(
-                        order: 1,
-                        child: Row(
-                          children: [
-                            for (final action in const [
-                              (AppTab.sounds, SanctuarySymbol.sounds, 'Sounds'),
-                              (
-                                AppTab.meditate,
-                                SanctuarySymbol.meditate,
-                                'Meditate',
-                              ),
-                              (AppTab.sleep, SanctuarySymbol.sleep, 'Sleep'),
-                            ]) ...[
-                              if (action.$1 != AppTab.sounds)
-                                SizedBox(width: m.space(18)),
-                              Expanded(
-                                child: _HomeAction(
-                                  metrics: m,
-                                  symbol: action.$2,
-                                  label: action.$3,
-                                  onPressed: () => app.setTab(action.$1),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: m.space(22)),
-                      CupertinoButton(
-                        key: const ValueKey('home-wellbeing'),
-                        padding: EdgeInsets.zero,
-                        onPressed: () => Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (_) => const WellbeingScreen(),
+                      // Under the card, so starting a mix never moves the button
+                      // that was just tapped.
+                      if (app.hasAmbientPlaybackRequest) ...[
+                        SizedBox(height: m.space(18)),
+                        _HomeVolume(metrics: m, app: app),
+                      ],
+                      SizedBox(height: m.space(30)),
+                      Center(
+                        child: CupertinoButton(
+                          key: const ValueKey('home-wellbeing'),
+                          minSize: 44,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: m.space(24),
                           ),
-                        ),
-                        child: _HomeSurface(
-                          key: const ValueKey('home-surface-wellbeing'),
-                          metrics: m,
-                          padding: EdgeInsets.all(m.space(24)),
+                          onPressed: () => Navigator.of(context).push(
+                            CupertinoPageRoute<void>(
+                              builder: (_) => const WellbeingScreen(),
+                            ),
+                          ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              _IconDisc(
-                                metrics: m,
-                                symbol: SanctuarySymbol.leaf,
+                              SanctuaryIcon(
+                                SanctuarySymbol.leaf,
+                                size: m.font(24),
+                                color: MixerTheme.mint,
                               ),
-                              SizedBox(width: m.space(20)),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Your wellbeing',
-                                      style: m.text(
-                                        25,
-                                        weight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    SizedBox(height: m.space(4)),
-                                    Text(
-                                      'Breathing, progress & backup',
-                                      style: m.text(
-                                        21,
-                                        color: MixerTheme.muted,
-                                      ),
-                                    ),
-                                  ],
+                              SizedBox(width: m.space(12)),
+                              Flexible(
+                                child: Text(
+                                  'Your wellbeing',
+                                  style: m.text(22, color: MixerTheme.muted),
                                 ),
                               ),
+                              SizedBox(width: m.space(8)),
                               SanctuaryIcon(
                                 SanctuarySymbol.arrowRight,
-                                size: m.font(24),
+                                size: m.font(22),
                                 color: MixerTheme.muted,
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                      SizedBox(height: m.space(30)),
-                      Center(
-                        child: Text(
-                          'No rush. Your quiet moment is here.',
-                          style: m.text(21, color: MixerTheme.muted),
-                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
@@ -360,32 +315,10 @@ class _HomeSurface extends StatelessWidget {
   );
 }
 
-class _IconDisc extends StatelessWidget {
-  const _IconDisc({required this.metrics, required this.symbol});
-  final MixerMetrics metrics;
-  final SanctuarySymbol symbol;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: math.max(36.0, metrics.space(68)),
-    height: math.max(36.0, metrics.space(68)),
-    decoration: BoxDecoration(
-      color: const Color(0x295B5EF0),
-      borderRadius: BorderRadius.circular(metrics.space(20)),
-    ),
-    alignment: Alignment.center,
-    child: SanctuaryIcon(
-      symbol,
-      size: math.max(18.0, metrics.space(32)),
-      color: MixerTheme.mint,
-    ),
-  );
-}
-
 enum _HomeMood { calm, sleep, focus }
 
-/// Mood & volume: choose how you want to feel, set the ambient level, and the
-/// suggestion underneath follows the mood. Choosing a mood never starts audio.
+/// Choose how you want to feel; the suggestion underneath follows the mood.
+/// Choosing a mood never starts audio.
 class _MoodSection extends StatefulWidget {
   const _MoodSection({
     required this.metrics,
@@ -407,7 +340,6 @@ class _MoodSectionState extends State<_MoodSection> {
   Widget build(BuildContext context) {
     final m = widget.metrics;
     final app = widget.app;
-    final level = app.ambientLevel;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -440,42 +372,6 @@ class _MoodSectionState extends State<_MoodSection> {
           ),
         ),
         SizedBox(height: m.space(22)),
-        Row(
-          children: [
-            Text('Volume', style: m.text(22, weight: FontWeight.w500)),
-            Expanded(
-              child: Material(
-                type: MaterialType.transparency,
-                child: SliderTheme(
-                  data: SliderThemeData(
-                    trackHeight: 4,
-                    activeTrackColor: MixerTheme.primary,
-                    inactiveTrackColor: const Color(0xFF2A2E62),
-                    thumbColor: CupertinoColors.white,
-                    overlayColor: const Color(0x225B5EF0),
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 10,
-                      elevation: 0,
-                    ),
-                  ),
-                  child: Slider(
-                    key: const ValueKey('home-ambient-slider'),
-                    value: level,
-                    semanticFormatterCallback: (value) =>
-                        'Ambient level ${(value * 100).round()} percent',
-                    onChanged: app.setAmbientLevel,
-                  ),
-                ),
-              ),
-            ),
-            Text(
-              '${(level * 100).round()}%',
-              key: const ValueKey('home-ambient-level'),
-              style: m.text(21, color: MixerTheme.muted),
-            ),
-          ],
-        ),
-        SizedBox(height: m.space(22)),
         _Rise(
           order: 0,
           child: switch (_mood) {
@@ -499,6 +395,54 @@ class _MoodSectionState extends State<_MoodSection> {
               onPressed: () => app.setTab(AppTab.sounds),
             ),
           },
+        ),
+      ],
+    );
+  }
+}
+
+/// The overall ambient level, shown only while a soundscape is on.
+class _HomeVolume extends StatelessWidget {
+  const _HomeVolume({required this.metrics, required this.app});
+  final MixerMetrics metrics;
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = metrics;
+    final level = app.ambientLevel;
+    return Row(
+      children: [
+        Text('Volume', style: m.text(22, weight: FontWeight.w500)),
+        Expanded(
+          child: Material(
+            type: MaterialType.transparency,
+            child: SliderTheme(
+              data: SliderThemeData(
+                trackHeight: 4,
+                activeTrackColor: MixerTheme.primary,
+                inactiveTrackColor: const Color(0xFF2A2E62),
+                thumbColor: CupertinoColors.white,
+                overlayColor: const Color(0x225B5EF0),
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 10,
+                  elevation: 0,
+                ),
+              ),
+              child: Slider(
+                key: const ValueKey('home-ambient-slider'),
+                value: level,
+                semanticFormatterCallback: (value) =>
+                    'Ambient level ${(value * 100).round()} percent',
+                onChanged: app.setAmbientLevel,
+              ),
+            ),
+          ),
+        ),
+        Text(
+          '${(level * 100).round()}%',
+          key: const ValueKey('home-ambient-level'),
+          style: m.text(21, color: MixerTheme.muted),
         ),
       ],
     );
@@ -752,58 +696,6 @@ class _DailyHomeCard extends StatelessWidget {
             : 'Begin session',
         symbol: playing ? SanctuarySymbol.pause : SanctuarySymbol.play,
         onPressed: onPressed,
-      ),
-    );
-  }
-}
-
-class _HomeAction extends StatelessWidget {
-  const _HomeAction({
-    required this.metrics,
-    required this.symbol,
-    required this.label,
-    required this.onPressed,
-  });
-  final MixerMetrics metrics;
-  final SanctuarySymbol symbol;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = metrics;
-    return CupertinoButton(
-      key: ValueKey('home-open-${label.toLowerCase()}'),
-      padding: EdgeInsets.zero,
-      minSize: 44,
-      onPressed: () {
-        HapticFeedback.selectionClick();
-        onPressed();
-      },
-      child: Container(
-        key: ValueKey('home-surface-${label.toLowerCase()}'),
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          vertical: math.max(12.0, m.space(26)),
-          horizontal: m.space(8),
-        ),
-        decoration: panelDecoration(radius: m.space(28)),
-        child: Column(
-          children: [
-            SanctuaryIcon(
-              symbol,
-              size: math.max(22.0, m.space(44)),
-              color: MixerTheme.mint,
-            ),
-            SizedBox(height: m.space(12)),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: m.text(21, weight: FontWeight.w600),
-            ),
-          ],
-        ),
       ),
     );
   }

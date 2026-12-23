@@ -75,16 +75,15 @@ test('available library defaults to the 18 real local sources without autoplay',
  assert.equal(await page.evaluate(()=>playing || players.size>0),false);
  assert.match(await page.locator('#library-notice').textContent(),/18 bundled/);
 });
-test('full catalog keeps unavailable entries honest and never calls them paid locks', async t => {
+test('all sounds keeps online entries honest and never calls them paid locks', async t => {
  const {page}=await open(t);
  await page.locator('#catalog-review > summary').click();
   await page.locator('#library-full').click();
- assert.equal(await page.locator('#tracks [data-track]').count(),77);
+ assert.equal(await page.locator('#tracks [data-track]').count(),41);
  const umbrella=page.locator('[data-track="Rain on Umbrella"]');
  assert.match(await umbrella.textContent(),/Streaming in app.*not in this preview/i);
  assert.equal(await umbrella.getByRole('switch').isDisabled(),true);
- assert.match(await page.locator('[data-track="Rain Cave"]').textContent(),/No recording.*unavailable/i);
- assert.equal(await page.locator('[data-track="Rain Cave"]').getByRole('switch').isDisabled(),true);
+ assert.equal(await page.locator('#tracks').getByText('No recording configured').count(),0,'No silent cards');
  assert.equal(await page.locator('[data-track] [aria-label*=Premium]').count(),0);
  assert.equal(await page.evaluate(()=>playing || players.size>0),false);
 });

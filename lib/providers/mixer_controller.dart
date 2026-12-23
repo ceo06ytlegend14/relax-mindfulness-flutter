@@ -134,9 +134,11 @@ class MixerController extends ChangeNotifier {
     _lastRequested = Map.of(active);
   }
 
+  /// Older saved mixes and links can name sounds that never had a recording and
+  /// no longer have a card. Skip those layers; the saved mix itself is untouched.
   Map<String, double> _validated(Map<String, double> levels) => {
     for (final entry in levels.entries)
-      if (entry.value.isFinite)
+      if (entry.value.isFinite && AppState.hasAmbientSource(entry.key))
         entry.key: entry.value.clamp(0.0, 1.0).toDouble(),
   };
 

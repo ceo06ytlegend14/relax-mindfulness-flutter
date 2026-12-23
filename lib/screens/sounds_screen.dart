@@ -15,7 +15,6 @@ import 'package:relax_mindfulness/models/vibe_sound_sets.dart';
 import 'package:relax_mindfulness/models/bundled_recordings.dart';
 import 'package:relax_mindfulness/providers/app_state.dart';
 import 'package:relax_mindfulness/providers/mixer_controller.dart';
-import 'package:relax_mindfulness/screens/wellbeing_screen.dart';
 import 'package:relax_mindfulness/theme/mixer_theme.dart';
 
 /// The dedicated reference-inspired mixer. Home has its own daily dashboard.
@@ -147,10 +146,44 @@ class SoundsScreen extends StatelessWidget {
   }
 
   static String _playingSummary(MixerController mixer) {
-    final layers = mixer.levels.values.where((volume) => volume > 0).length;
+    final layers = mixer.selectedCount;
     if (layers == 0) return 'Pick a few sounds to begin';
-    final noun = layers == 1 ? 'sound' : 'sounds';
-    return mixer.isPlaying ? '$layers playing' : '$layers $noun in your mix';
+    if (mixer.hasPlaybackRequest || mixer.hasPlaybackError) {
+      return mixer.playbackStatusLabel;
+    }
+    return '$layers ${layers == 1 ? 'sound' : 'sounds'} in your mix';
+  }
+
+  /// Less-used mix actions stay one tap away instead of filling the header.
+  void _mixActions(BuildContext context, MixerController mixer) {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (sheetContext) => CupertinoActionSheet(
+        title: const Text('Your mix'),
+        actions: [
+          CupertinoActionSheetAction(
+            key: const ValueKey('mixer-shuffle'),
+            onPressed: () {
+              Navigator.pop(sheetContext);
+              mixer.shuffle();
+            },
+            child: const Text('Surprise me with a mix'),
+          ),
+          CupertinoActionSheetAction(
+            key: const ValueKey('mixer-share'),
+            onPressed: () {
+              Navigator.pop(sheetContext);
+              _shareMix(context, mixer);
+            },
+            child: const Text('Share this mix'),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(sheetContext),
+          child: const Text('Cancel'),
+        ),
+      ),
+    );
   }
 
   @override
@@ -161,21 +194,31 @@ class SoundsScreen extends StatelessWidget {
           math.min(constraints.maxWidth, MixerTheme.maxWidth),
         );
         final s = metrics.scale;
-        final tracks = allMixerTracks
+        bool inCategory(MixerTrack track) =>
+            mixer.category == 'all' ||
+            (mixer.category == 'favorites'
+                ? state.isFavorite(track.name)
+                : mixerCategories
+                      .firstWhere((category) => category.id == mixer.category)
+                      .tracks
+                      .contains(track));
+        final matching = allMixerTracks.where(inCategory).toList();
+        // A sound that is on always keeps its card, even in the offline view.
+        final shown = matching
             .where(
               (track) =>
-                  mixer.isVisibleTrack(track) &&
-                  (mixer.category == 'all' ||
-                      (mixer.category == 'favorites'
-                          ? state.isFavorite(track.name)
-                          : mixerCategories
-                                .firstWhere(
-                                  (category) => category.id == mixer.category,
-                                )
-                                .tracks
-                                .contains(track))),
+                  mixer.isVisibleTrack(track) || mixer.volume(track.name) > 0,
             )
             .toList();
+        bool offline(MixerTrack track) =>
+            AppState.localSoundAssets.containsKey(track.name);
+        // Online sounds follow the offline ones, so “More sounds” continues
+        // the list where the person is instead of reshuffling it.
+        final tracks = [
+          ...shown.where(offline),
+          ...shown.where((track) => !offline(track)),
+        ];
+        final hiddenCount = matching.length - shown.length;
         final candidate = vibeSoundSetForName(mixer.preset);
         final selectedVibe =
             candidate != null && candidate.matchesLevels(mixer.levels)
@@ -198,24 +241,7 @@ class SoundsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Sounds',
-                              key: const ValueKey('mixer-title'),
-                              style: metrics.text(
-                                53,
-                                weight: FontWeight.w700,
-                                height: 1.2,
-                                tracking: -1.5 * s,
-                              ),
-                            ),
-                            SizedBox(height: 6 * s),
-                            Text(
-                              _playingSummary(mixer),
-                              key: const ValueKey('mixer-summary'),
-                              style: metrics.text(22, color: MixerTheme.muted),
-                            ),
-                            SizedBox(height: 26 * s),
-                            _masterControls(context, state, mixer, metrics),
+                            _header(context, mixer, metrics),
                             if (mixer.hasPlaybackError)
                               Padding(
                                 padding: EdgeInsets.only(top: 12 * s),
@@ -231,7 +257,7 @@ class SoundsScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            SizedBox(height: 26 * s),
+                            SizedBox(height: 30 * s),
                             Text(
                               'Mixes for you',
                               style: metrics.text(28, weight: FontWeight.w700),
@@ -295,12 +321,13 @@ class SoundsScreen extends StatelessWidget {
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(29 * s, 14 * s, 29 * s, 0),
                         sliver: SliverToBoxAdapter(
-                          child: _VibeSetDetails(
-                            soundSet: selectedVibe,
-                            title: state.getPresetDisplayName(
-                              selectedVibe.name,
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              '${selectedVibe.purpose} · ${selectedVibe.vibe}',
+                              key: const ValueKey('vibe-set-details'),
+                              style: metrics.text(20, color: MixerTheme.muted),
                             ),
-                            metrics: metrics,
                           ),
                         ),
                       ),
@@ -367,12 +394,6 @@ class SoundsScreen extends StatelessWidget {
                       ),
                     ),
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(29 * s, 10 * s, 29 * s, 0),
-                      sliver: SliverToBoxAdapter(
-                        child: _LibraryScope(mixer: mixer, metrics: metrics),
-                      ),
-                    ),
-                    SliverPadding(
                       padding: EdgeInsets.fromLTRB(29 * s, 14 * s, 29 * s, 0),
                       sliver: tracks.isEmpty
                           ? SliverToBoxAdapter(
@@ -430,22 +451,17 @@ class SoundsScreen extends StatelessWidget {
                       sliver: SliverToBoxAdapter(
                         child: Column(
                           children: [
+                            if (hiddenCount > 0 || !mixer.availableOnly)
+                              _MoreSounds(
+                                hiddenCount: hiddenCount,
+                                mixer: mixer,
+                                metrics: metrics,
+                              ),
+                            const SizedBox(height: 12),
                             Text(
                               'Touch and hold a sound to add or remove a favorite.',
                               textAlign: TextAlign.center,
                               style: metrics.text(18, color: MixerTheme.muted),
-                            ),
-                            const SizedBox(height: 12),
-                            CupertinoButton(
-                              onPressed: () => Navigator.of(context).push(
-                                CupertinoPageRoute<void>(
-                                  builder: (_) => const WellbeingScreen(),
-                                ),
-                              ),
-                              child: const Text(
-                                'Your wellbeing dashboard  →',
-                                style: TextStyle(color: MixerTheme.mint),
-                              ),
                             ),
                           ],
                         ),
@@ -461,178 +477,115 @@ class SoundsScreen extends StatelessWidget {
     ),
   );
 
-  Widget _masterControls(
+  /// The title and, once a sound is chosen, its few controls. They share one
+  /// row so turning a sound on or off never moves the list underneath.
+  Widget _header(
     BuildContext context,
-    AppState state,
     MixerController mixer,
     MixerMetrics metrics,
   ) {
     final s = metrics.scale;
-    return MixerSurface(
-      metrics: metrics,
-      padding: EdgeInsets.symmetric(horizontal: 24 * s, vertical: 22 * s),
-      child: Row(
-        children: [
-          Semantics(
-            button: true,
-            label: mixer.isPreparing
-                ? 'Cancel pending sound mixer'
-                : mixer.isPlaying
-                ? 'Pause sound mixer'
-                : 'Play sound mixer',
-            child: CupertinoButton(
-              key: const ValueKey('mixer-play'),
-              padding: EdgeInsets.zero,
-              minSize: 0,
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                mixer.togglePlayback();
-              },
-              child: SizedBox(
-                width: math.max(44.0, 70 * s),
-                height: math.max(44.0, 70 * s),
-                child: Center(
-                  child: Container(
-                    width: 70 * s,
-                    height: 70 * s,
-                    decoration: accentDecoration(glow: false),
-                    child: Icon(
-                      mixer.isPreparing
-                          ? CupertinoIcons.xmark
-                          : mixer.isPlaying
-                          ? CupertinoIcons.pause_fill
-                          : CupertinoIcons.play_fill,
-                      color: MixerTheme.onPrimary,
-                      size: 32 * s,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: 24 * s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mixer.isPlaying
-                      ? 'Soundscape Active'
-                      : mixer.isPreparing
-                      ? 'Preparing Soundscape'
-                      : mixer.hasPlaybackError
-                      ? 'Audio unavailable'
-                      : 'Mixer Paused',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    final disc = math.max(44.0, 84 * s);
+    final app = context.read<AppState>();
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Sounds',
+                  key: const ValueKey('mixer-title'),
                   style: metrics.text(
-                    26,
-                    weight: FontWeight.w600,
-                    tracking: -0.6 * s,
+                    53,
+                    weight: FontWeight.w700,
+                    height: 1.2,
+                    tracking: -1.5 * s,
                   ),
                 ),
-                SizedBox(height: 3 * s),
-                Text(
-                  mixer.playbackStatusLabel,
-                  key: const ValueKey('mixer-playback-status'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: metrics.text(20, color: MixerTheme.muted),
-                ),
-              ],
-            ),
+              ),
+              SizedBox(height: 6 * s),
+              Text(
+                _playingSummary(mixer),
+                key: const ValueKey('mixer-summary'),
+                style: metrics.text(22, color: MixerTheme.muted),
+              ),
+            ],
           ),
-          _roundButton(
-            'Shuffle mix',
-            'mixer-shuffle',
-            CupertinoIcons.shuffle,
-            metrics,
-            mixer.shuffle,
-          ),
-          SizedBox(width: 8 * s),
-          _roundButton(
-            'Share mix',
-            'mixer-share',
-            CupertinoIcons.share,
-            metrics,
-            () => _shareMix(context, mixer),
-          ),
-          SizedBox(width: 14 * s),
-          Semantics(
-            button: true,
-            label: 'Save sound mix',
-            child: CupertinoButton(
-              key: const ValueKey('mixer-save'),
-              minSize: 44,
-              padding: EdgeInsets.zero,
-              onPressed: () => _saveMix(context, mixer),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 22 * s,
-                  vertical: 13 * s,
-                ),
-                decoration: accentDecoration(glow: false),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      CupertinoIcons.bookmark,
-                      color: MixerTheme.onPrimary,
-                      size: 24 * s,
-                    ),
-                    SizedBox(width: 8 * s),
-                    Text(
-                      'Save',
-                      style: metrics.text(
-                        22,
-                        color: MixerTheme.onPrimary,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+        ),
+        if (mixer.selectedCount > 0) ...[
+          // Once a mix is playing or paused, the small player above the tab bar
+          // owns play and pause, so there is only ever one such button.
+          if (!app.hasAmbientSession && !app.hasAmbientPlaybackRequest) ...[
+            Semantics(
+              button: true,
+              label: mixer.isPreparing
+                  ? 'Cancel pending sound mixer'
+                  : mixer.isPlaying
+                  ? 'Pause sound mixer'
+                  : 'Play sound mixer',
+              child: CupertinoButton(
+                key: const ValueKey('mixer-play'),
+                padding: EdgeInsets.zero,
+                minSize: 44,
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  mixer.togglePlayback();
+                },
+                child: Container(
+                  width: disc,
+                  height: disc,
+                  decoration: accentDecoration(),
+                  child: Icon(
+                    mixer.isPreparing
+                        ? CupertinoIcons.xmark
+                        : mixer.isPlaying
+                        ? CupertinoIcons.pause_fill
+                        : CupertinoIcons.play_fill,
+                    color: MixerTheme.onPrimary,
+                    size: disc * 0.46,
+                  ),
                 ),
               ),
             ),
+            const SizedBox(width: 6),
+          ],
+          _quietButton(
+            'Save sound mix',
+            'mixer-save',
+            CupertinoIcons.bookmark,
+            () => _saveMix(context, mixer),
+          ),
+          _quietButton(
+            'More mix actions',
+            'mixer-more',
+            CupertinoIcons.ellipsis,
+            () => _mixActions(context, mixer),
           ),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _roundButton(
+  Widget _quietButton(
     String label,
     String key,
     IconData icon,
-    MixerMetrics metrics,
     VoidCallback onPressed,
-  ) {
-    final s = metrics.scale;
-    return Semantics(
-      button: true,
-      label: label,
-      child: CupertinoButton(
-        key: ValueKey(key),
-        minSize: 0,
-        padding: EdgeInsets.zero,
-        onPressed: onPressed,
-        child: SizedBox(
-          width: math.max(44.0, 48 * s),
-          height: math.max(44.0, 48 * s),
-          child: Center(
-            child: Container(
-              width: 48 * s,
-              height: 48 * s,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: MixerTheme.action,
-              ),
-              child: Icon(icon, color: MixerTheme.muted, size: 21 * s),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  ) => Semantics(
+    button: true,
+    label: label,
+    child: CupertinoButton(
+      key: ValueKey(key),
+      minSize: 44,
+      padding: EdgeInsets.zero,
+      onPressed: onPressed,
+      child: Icon(icon, color: MixerTheme.muted, size: 21),
+    ),
+  );
 
   Widget _emptyFavorites(MixerController mixer, MixerMetrics metrics) =>
       MixerSurface(
@@ -726,168 +679,43 @@ class _MixNameDialogState extends State<_MixNameDialog> {
   );
 }
 
-class _VibeSetDetails extends StatelessWidget {
-  const _VibeSetDetails({
-    required this.soundSet,
-    required this.title,
+/// One quiet link under the list. It only changes what is shown, never a mix.
+class _MoreSounds extends StatelessWidget {
+  const _MoreSounds({
+    required this.hiddenCount,
+    required this.mixer,
     required this.metrics,
   });
-  final VibeSoundSet soundSet;
-  final String title;
-  final MixerMetrics metrics;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: MixerSurface(
-      key: const ValueKey('vibe-set-details'),
-      metrics: metrics,
-      padding: EdgeInsets.all(metrics.space(20)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            key: const ValueKey('vibe-set-name'),
-            style: metrics.text(24, weight: FontWeight.w600),
-          ),
-          SizedBox(height: metrics.space(6)),
-          Text(
-            soundSet.purpose,
-            key: const ValueKey('vibe-set-purpose'),
-            style: metrics.text(
-              18,
-              color: MixerTheme.mint,
-              weight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: metrics.space(6)),
-          Text(soundSet.vibe, style: metrics.text(20, color: MixerTheme.muted)),
-          SizedBox(height: metrics.space(9)),
-          Text(
-            soundSet.recipe,
-            key: const ValueKey('vibe-set-levels'),
-            style: metrics.text(20),
-          ),
-          SizedBox(height: metrics.space(8)),
-          Text(
-            '${soundSet.levels.length} bundled layers · Individual levels need not total 100%. Overall output is gain-limited. Starting volumes, not a loudness guarantee.',
-            style: metrics.text(18, color: MixerTheme.muted),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Expanding this inventory never changes a mix. Only an explicit view action
-/// shows the unfinished entries; returning to Available hides the review again.
-class _LibraryScope extends StatefulWidget {
-  const _LibraryScope({required this.mixer, required this.metrics});
+  final int hiddenCount;
   final MixerController mixer;
   final MixerMetrics metrics;
 
   @override
-  State<_LibraryScope> createState() => _LibraryScopeState();
-}
-
-class _LibraryScopeState extends State<_LibraryScope> {
-  bool _reviewExpanded = false;
-
-  void _available() {
-    setState(() => _reviewExpanded = false);
-    widget.mixer.setAvailableOnly(true);
-  }
-
-  void _reviewSelection() {
-    setState(() => _reviewExpanded = true);
-    widget.mixer.setAvailableOnly(false);
-    widget.mixer.selectCategory('all');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mixer = widget.mixer;
-    final metrics = widget.metrics;
-    final expanded = _reviewExpanded || !mixer.availableOnly;
-    final nonBundled = mixer.levels.entries
-        .where(
-          (entry) =>
-              entry.value > 0 &&
-              !AppState.localSoundAssets.containsKey(entry.key),
-        )
-        .map((entry) => entry.key)
-        .toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => CupertinoButton(
+    key: const ValueKey('library-more'),
+    minSize: 44,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    onPressed: () => mixer.setAvailableOnly(!mixer.availableOnly),
+    child: Column(
       children: [
-        _MixChip(
-          buttonKey: const ValueKey('library-available'),
-          label: 'Available (${bundledRecordings.length})',
-          metrics: metrics,
-          selected: mixer.availableOnly,
-          onPressed: _available,
-        ),
-        CupertinoButton(
-          key: const ValueKey('catalog-review'),
-          minSize: 44,
-          padding: EdgeInsets.zero,
-          onPressed: () {
-            if (expanded) {
-              _available();
-            } else {
-              setState(() => _reviewExpanded = true);
-            }
-          },
-          child: Text(
-            expanded ? 'Hide catalog review' : 'Review unfinished catalog',
-            style: metrics
-                .text(19, color: const Color(0xFF9AFFE6))
-                .copyWith(decoration: TextDecoration.underline),
-          ),
-        ),
-        if (expanded) ...[
-          Text(
-            '18 bundled sounds, 23 stream-only entries and 36 entries without recordings. Streams need a connection and device verification. This view preserves older selections; it is not a 77-playable-sound library.',
-            key: const ValueKey('catalog-review-description'),
-            style: metrics.text(20, color: MixerTheme.muted),
-          ),
-          SizedBox(height: 8 * metrics.scale),
-          _MixChip(
-            buttonKey: const ValueKey('library-full'),
-            label: 'Full catalog (${allMixerTracks.length})',
-            metrics: metrics,
-            selected: !mixer.availableOnly,
-            onPressed: () => mixer.setAvailableOnly(false),
-          ),
-        ],
-        SizedBox(height: 8 * metrics.scale),
         Text(
-          mixer.availableOnly
-              ? '18 bundled sounds, ready for your mix.'
-              : 'Catalog review — not 77 playable sounds. Streams and missing recordings are labeled.',
-          style: metrics.text(20, color: MixerTheme.muted),
+          mixer.availableOnly ? 'More sounds' : 'Show offline sounds only',
+          textAlign: TextAlign.center,
+          style: metrics.text(
+            23,
+            color: MixerTheme.mint,
+            weight: FontWeight.w600,
+          ),
         ),
-        if (nonBundled.isNotEmpty) ...[
+        if (mixer.availableOnly)
           Text(
-            'Your saved selection includes non-bundled sounds: ${nonBundled.join(', ')}. Review or change these sounds; your levels are unchanged.',
-            key: const ValueKey('library-selection-notice'),
-            style: metrics.text(20, color: MixerTheme.muted),
+            '$hiddenCount more, played over the internet',
+            textAlign: TextAlign.center,
+            style: metrics.text(19, color: MixerTheme.muted),
           ),
-          CupertinoButton(
-            key: const ValueKey('library-review-selected'),
-            minSize: 44,
-            padding: EdgeInsets.zero,
-            onPressed: _reviewSelection,
-            child: Text(
-              'Review selected sounds',
-              style: metrics.text(19, color: const Color(0xFF9AFFE6)),
-            ),
-          ),
-        ],
       ],
-    );
-  }
+    ),
+  );
 }
 
 class _MixChip extends StatelessWidget {
@@ -999,7 +827,7 @@ class _CategoryChip extends StatelessWidget {
                 SizedBox(width: 7 * s),
                 Flexible(
                   child: Text(
-                    '$label ($count)',
+                    label,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1036,12 +864,31 @@ class _TrackCard extends StatelessWidget {
   final MixerController mixer;
   final MixerMetrics metrics;
 
+  /// The line under the name. A sound that is off only says when it is online.
+  String? _status(bool selected) {
+    final error = state.ambientTrackError(track.name);
+    if (error != null) return error;
+    if (!AppState.hasAmbientSource(track.name)) {
+      return 'No recording configured · unavailable';
+    }
+    final offline = AppState.localSoundAssets.containsKey(track.name);
+    return switch (state.ambientTrackStatus(track.name)) {
+      AmbientPlaybackStatus.loading => 'Loading recording…',
+      AmbientPlaybackStatus.buffering => 'Buffering recording…',
+      AmbientPlaybackStatus.paused => 'Playback paused · tap play to resume',
+      AmbientPlaybackStatus.playing => 'Playing · ${track.description}',
+      _ when !offline => selected ? 'Online · needs a connection' : 'Online',
+      _ => selected ? track.description : null,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = metrics.scale;
     final volume = mixer.volume(track.name);
     final selected = volume > 0;
     final canToggle = selected || AppState.hasAmbientSource(track.name);
+    final status = _status(selected);
     final thumbWidth = math.max(40.0, 104 * s);
     final thumbHeight = math.max(40.0, (selected ? 100 : 88) * s);
     final verticalPadding = selected ? 14.0 : 12.0;
@@ -1105,39 +952,22 @@ class _TrackCard extends StatelessWidget {
                               tracking: -0.7 * s,
                             ),
                           ),
-                          SizedBox(height: 3 * s),
-                          Text(
-                            state.ambientTrackError(track.name) ??
-                                (!AppState.hasAmbientSource(track.name)
-                                    ? 'No recording configured · unavailable'
-                                    : switch (state.ambientTrackStatus(
-                                        track.name,
-                                      )) {
-                                        AmbientPlaybackStatus.loading =>
-                                          'Loading recording…',
-                                        AmbientPlaybackStatus.buffering =>
-                                          'Buffering recording…',
-                                        AmbientPlaybackStatus.paused =>
-                                          'Playback paused · tap play to resume',
-                                        AmbientPlaybackStatus.playing =>
-                                          'Playing · ${track.description}',
-                                        _ =>
-                                          AppState.localSoundAssets.containsKey(
-                                                track.name,
-                                              )
-                                              ? track.description
-                                              : 'Streamed recording · connection required',
-                                      }),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: metrics.text(
-                              20,
-                              color: state.ambientTrackError(track.name) != null
-                                  ? const Color(0xFFFFC9A0)
-                                  : MixerTheme.muted,
+                          if (status != null) ...[
+                            SizedBox(height: 3 * s),
+                            Text(
+                              status,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: metrics.text(
+                                20,
+                                color:
+                                    state.ambientTrackError(track.name) != null
+                                    ? const Color(0xFFFFC9A0)
+                                    : MixerTheme.muted,
+                              ),
                             ),
-                          ),
-                          if (onChooseRecording != null)
+                          ],
+                          if (selected && onChooseRecording != null)
                             CupertinoButton(
                               key: ValueKey('choose-recording-${track.name}'),
                               minSize: 44,
@@ -1182,37 +1012,38 @@ class _TrackCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: 8 * s),
-                    CupertinoButton(
-                      key: ValueKey('options-${track.name}'),
-                      padding: EdgeInsets.zero,
-                      minSize: 44,
-                      onPressed: onReplace,
-                      child: Semantics(
-                        label: 'Change ${track.name}',
-                        button: true,
-                        child: SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(
-                              3,
-                              (_) => Container(
-                                width: 3,
-                                height: 3,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 1.5,
-                                ),
-                                decoration: const BoxDecoration(
-                                  color: MixerTheme.muted,
-                                  shape: BoxShape.circle,
+                    if (selected)
+                      CupertinoButton(
+                        key: ValueKey('options-${track.name}'),
+                        padding: EdgeInsets.zero,
+                        minSize: 44,
+                        onPressed: onReplace,
+                        child: Semantics(
+                          label: 'Change ${track.name}',
+                          button: true,
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(
+                                3,
+                                (_) => Container(
+                                  width: 3,
+                                  height: 3,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 1.5,
+                                  ),
+                                  decoration: const BoxDecoration(
+                                    color: MixerTheme.muted,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                     SizedBox(width: 6 * s),
                     Semantics(
                       label: 'Enable ${track.name}',
@@ -1324,8 +1155,9 @@ class _MotionAwareTrackSize extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context))
+        MediaQuery.accessibleNavigationOf(context)) {
       return child;
+    }
     return AnimatedSize(
       duration: const Duration(milliseconds: 180),
       alignment: Alignment.topCenter,

@@ -9,30 +9,40 @@ import 'package:relax_mindfulness/providers/app_state.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'all 75 familiar sounds plus two new cards have real bundled cover assets',
-    () async {
-      expect(allMixerTracks, hasLength(77));
-      expect(allMixerTracks.map((track) => track.name).toSet(), hasLength(77));
-      final paths = allMixerTracks.map((track) => track.coverAsset).toSet();
-      for (final path in paths) {
-        expect(path, startsWith('assets/images/'));
-        expect(
-          (await rootBundle.load(path)).lengthInBytes,
-          greaterThan(0),
-          reason: path,
-        );
-      }
-      for (final name in [
-        'Rain on Leaves',
-        'Urban Rain',
-        'Light Drizzle',
-        'Rain Cave',
-      ]) {
-        expect(allMixerTracks.any((track) => track.name == name), isTrue);
-      }
-    },
-  );
+  test('all 41 sounds are unique and have real bundled cover assets', () async {
+    expect(allMixerTracks, hasLength(41));
+    expect(allMixerTracks.map((track) => track.name).toSet(), hasLength(41));
+    final paths = allMixerTracks.map((track) => track.coverAsset).toSet();
+    for (final path in paths) {
+      expect(path, startsWith('assets/images/'));
+      expect(
+        (await rootBundle.load(path)).lengthInBytes,
+        greaterThan(0),
+        reason: path,
+      );
+    }
+  });
+
+  test('every card has a recording or stream, and no health claims', () {
+    for (final track in allMixerTracks) {
+      expect(
+        AppState.hasAmbientSource(track.name),
+        isTrue,
+        reason: '${track.name} would be a silent card',
+      );
+      expect(
+        '${track.name} ${track.description}',
+        isNot(
+          matches(
+            RegExp(r'heal|pain|tissue|miracle|\dHz', caseSensitive: false),
+          ),
+        ),
+      );
+    }
+    for (final category in mixerCategories) {
+      expect(category.tracks, isNotEmpty, reason: category.label);
+    }
+  });
 
   test(
     'the replacement library has 18 distinct local sources, not aliases',

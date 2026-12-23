@@ -86,9 +86,8 @@ void main() {
       expect(daily.right, closeTo(soundscape.right, .01));
       expect(find.byKey(const ValueKey('mixer-title')), findsNothing);
       expect(find.byKey(const ValueKey('mixer-categories')), findsNothing);
-      // The only slider on Home is the overall ambient level, not a mixer.
-      expect(find.byType(Slider), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-ambient-slider')), findsOneWidget);
+      // Nothing is playing, so Home has no volume to show.
+      expect(find.byType(Slider), findsNothing);
       expect(state.app.active, isEmpty);
       expect(state.app.guidedRequests, isEmpty);
       expect(tester.takeException(), isNull);
@@ -107,42 +106,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home opens on a greeting, then indigo panels and Explore tiles', (
+  testWidgets('Home opens on a greeting, one card and one indigo panel', (
     tester,
   ) async {
     await mountHome(tester, width: 390);
     expect(find.byKey(const ValueKey('home-invitation')), findsOneWidget);
-    for (final name in ['sounds', 'meditate', 'sleep']) {
-      final tile = tester.widget<Container>(
-        find.byKey(ValueKey('home-surface-$name')),
-      );
-      final decoration = tile.decoration! as BoxDecoration;
-      expect(decoration.color, MixerTheme.card);
-      expect(decoration.border, Border.all(color: MixerTheme.panelBorder));
-      expect(
-        find.descendant(
-          of: find.byKey(ValueKey('home-surface-$name')),
-          matching: find.byType(SanctuaryIcon),
-        ),
-        findsOneWidget,
-      );
-      // The tile stays at least 44px wide and tall, so it is easy to tap.
-      final size = tester.getSize(find.byKey(ValueKey('home-open-$name')));
-      expect(size.width, greaterThanOrEqualTo(44));
-      expect(size.height, greaterThanOrEqualTo(44));
-    }
-    for (final name in ['soundscape', 'wellbeing']) {
-      final panel = find.descendant(
-        of: find.byKey(ValueKey('home-surface-$name')),
-        matching: find.byType(DecoratedBox),
-      );
-      final decoration =
-          tester.widget<DecoratedBox>(panel.first).decoration as BoxDecoration;
-      expect(decoration.color, MixerTheme.card);
-      expect(decoration.border, Border.all(color: MixerTheme.panelBorder));
-      expect(decoration.boxShadow, isNull);
-      expect(decoration.gradient, isNull);
-    }
+    // The tab bar already leads to these; Home does not repeat it.
+    expect(find.text('Explore'), findsNothing);
+    final panel = find.descendant(
+      of: find.byKey(const ValueKey('home-surface-soundscape')),
+      matching: find.byType(DecoratedBox),
+    );
+    final decoration =
+        tester.widget<DecoratedBox>(panel.first).decoration as BoxDecoration;
+    expect(decoration.color, MixerTheme.card);
+    expect(decoration.border, Border.all(color: MixerTheme.panelBorder));
+    expect(decoration.boxShadow, isNull);
+    expect(decoration.gradient, isNull);
     // Mood pills sit in one quiet track; the chosen pill is the violet accent.
     final track =
         tester
@@ -175,7 +155,7 @@ void main() {
     expect(disc.boxShadow, isNull);
   });
 
-  testWidgets('Mood & volume follows the mood and sets the ambient level', (
+  testWidgets('the card follows the mood, and volume appears while playing', (
     tester,
   ) async {
     final state = await mountHome(tester, width: 390);
@@ -201,6 +181,20 @@ void main() {
     await tester.pump();
     expect(state.app.selectedTab, AppTab.sounds);
 
+    final slider = find.byKey(const ValueKey('home-ambient-slider'));
+    expect(slider, findsNothing);
+    final toggle = find.byKey(const ValueKey('home-mix-toggle'));
+    await tester.ensureVisible(toggle);
+    await tester.pump();
+    final before = tester.getTopLeft(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(slider, findsOneWidget);
+    expect(
+      tester.getTopLeft(toggle),
+      before,
+      reason: 'The volume must not move the button that was just tapped',
+    );
     expect(find.text('100%'), findsOneWidget);
     tester
         .widget<Slider>(find.byKey(const ValueKey('home-ambient-slider')))
@@ -217,9 +211,6 @@ void main() {
     final state = await mountHome(tester, width: 320, textScale: 1.6);
     for (final name in [
       'home-daily',
-      'home-open-sounds',
-      'home-open-meditate',
-      'home-open-sleep',
       'home-mix-toggle',
       'home-edit-mix',
       'home-wellbeing',
@@ -235,20 +226,6 @@ void main() {
     expect(state.app.guidedRequests, isEmpty);
     expect(tester.takeException(), isNull);
   });
-
-  for (final target in [AppTab.sounds, AppTab.meditate, AppTab.sleep]) {
-    testWidgets(
-      'Home quick action opens ${target.name} without starting audio',
-      (tester) async {
-        final state = await mountHome(tester);
-        await tester.tap(find.byKey(ValueKey('home-open-${target.name}')));
-        await tester.pump();
-        expect(state.app.tab, target);
-        expect(state.app.active, isEmpty);
-        expect(state.app.guidedRequests, isEmpty);
-      },
-    );
-  }
 
   testWidgets('Home begins and pauses the catalog daily meditation', (
     tester,
@@ -396,9 +373,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       expect(
-        tester
-            .getBottomLeft(find.text('No rush. Your quiet moment is here.'))
-            .dy,
+        tester.getBottomLeft(find.text('Your wellbeing')).dy,
         lessThanOrEqualTo(
           tester
               .getTopLeft(

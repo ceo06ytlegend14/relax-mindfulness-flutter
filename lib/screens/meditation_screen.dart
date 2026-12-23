@@ -182,32 +182,9 @@ class _MeditationScreenState extends State<MeditationScreen> {
                           onOptions: () => _showSessionActions(dailyMeditation),
                         ),
                         const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.end,
-                            spacing: 14,
-                            runSpacing: 6,
-                            children: [
-                              Text(
-                                'Find a quiet moment',
-                                style: m.serif(39, min: 26),
-                              ),
-                              Text(
-                                '${filtered.length} ${featured
-                                    ? 'featured'
-                                    : filtered.length == 1
-                                    ? 'practice'
-                                    : 'practices'}',
-                                style: m.sans(
-                                  16,
-                                  min: 11,
-                                  color: MixerTheme.muted,
-                                ),
-                              ),
-                            ],
-                          ),
+                        Text(
+                          'Find a quiet moment',
+                          style: m.serif(39, min: 26),
                         ),
                         const SizedBox(height: 12),
                         SingleChildScrollView(
@@ -251,7 +228,7 @@ class _MeditationScreenState extends State<MeditationScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(padding),
                       child: Text(
-                        'No saved practices in this collection yet. Tap a heart to keep one here.',
+                        'No saved practices in this collection yet. Touch and hold a practice to save it.',
                         style: m.sans(21, min: 13, color: MixerTheme.muted),
                       ),
                     ),
@@ -274,6 +251,7 @@ class _MeditationScreenState extends State<MeditationScreen> {
                           loading:
                               app.isGuidedLoading &&
                               app.currentGuidedTitle == session.title,
+                          current: app.currentGuidedTitle == session.title,
                           onPressed: () => _toggleSession(session),
                           onSave: () => app.toggleFavorite(session.favoriteId),
                           onOptions: () => _showSessionActions(session),
@@ -315,7 +293,7 @@ class _MeditationScreenState extends State<MeditationScreen> {
                               : 40),
                     ),
                     child: Text(
-                      'A little space to breathe. A moment just for you.\n\nEach practice repeats an approximately 30-second mix of existing library recordings. Names and artwork are themes, not narration, verified frequency tuning or medical claims.',
+                      'Touch and hold a practice to save it.\n\nEach practice repeats a 30-second ambient mix. Names and artwork are themes, not narration or medical claims.',
                       textAlign: TextAlign.center,
                       style: m.sans(
                         19,
@@ -334,14 +312,6 @@ class _MeditationScreenState extends State<MeditationScreen> {
     );
   }
 }
-
-Color _intentColor(String intent) => switch (intent) {
-  'Morning' => const Color(0xFFF5C998),
-  'Sleep' => const Color(0xFFB9B8F1),
-  'Focus' => const Color(0xFF9AD1EE),
-  'Healing' => const Color(0xFFE5BACF),
-  _ => MixerTheme.mintLight,
-};
 
 /// The featured moment has its own editorial hierarchy. It is not a large
 /// version of every library row, and all copy remains free to wrap and grow.
@@ -462,14 +432,17 @@ class _DailyJourney extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _BeginButton(
-                    buttonKey: const ValueKey('begin-daily-journey'),
-                    label: playing ? 'Pause Session' : 'Begin Session',
-                    title: dailyMeditation.title,
-                    playing: playing,
-                    loading: loading,
-                    onPressed: onPressed,
-                    metrics: m,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _BeginButton(
+                      buttonKey: const ValueKey('begin-daily-journey'),
+                      label: playing ? 'Pause Session' : 'Begin Session',
+                      title: dailyMeditation.title,
+                      playing: playing,
+                      loading: loading,
+                      onPressed: onPressed,
+                      metrics: m,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -478,13 +451,6 @@ class _DailyJourney extends StatelessWidget {
                   title: dailyMeditation.title,
                   saved: saved,
                   onPressed: onSave,
-                  filled: true,
-                ),
-                const SizedBox(width: 10),
-                _OptionsButton(
-                  buttonKey: const ValueKey('daily-practice-options'),
-                  title: dailyMeditation.title,
-                  onPressed: onOptions,
                   filled: true,
                 ),
               ],
@@ -550,8 +516,8 @@ class _IntentChip extends StatelessWidget {
   );
 }
 
-/// A compact art-first library row. On narrow phones the toolbar gets the full
-/// width; neither layout truncates a title or shrinks the controls to make room.
+/// One quiet line per practice: picture, name and play. Saving and the other
+/// options appear on the practice that is open, or with a touch and hold.
 class _PracticeCard extends StatelessWidget {
   const _PracticeCard({
     required this.session,
@@ -559,6 +525,7 @@ class _PracticeCard extends StatelessWidget {
     required this.saved,
     required this.playing,
     required this.loading,
+    required this.current,
     required this.onPressed,
     required this.onOptions,
     required this.onSave,
@@ -566,106 +533,84 @@ class _PracticeCard extends StatelessWidget {
   });
   final MeditationSession session;
   final SanctuaryMetrics metrics;
-  final bool saved, playing, loading;
+  final bool saved, playing, loading, current;
   final VoidCallback onPressed, onOptions, onSave;
 
   @override
   Widget build(BuildContext context) {
     final m = metrics;
-    final accent = _intentColor(session.intent);
-    Widget actions() => Row(
-      children: [
-        Expanded(
-          child: _SessionMeta(minutes: session.minutes, metrics: m),
-        ),
-        const SizedBox(width: 4),
-        _PracticeSaveButton(
-          buttonKey: ValueKey('save-practice-${session.id}'),
-          title: session.title,
-          saved: saved,
-          onPressed: onSave,
-        ),
-        const SizedBox(width: 4),
-        _OptionsButton(
-          buttonKey: ValueKey('practice-options-${session.id}'),
-          title: session.title,
-          onPressed: onOptions,
-        ),
-        const SizedBox(width: 4),
-        _BeginButton(
-          buttonKey: ValueKey('begin-${session.id}'),
-          label: playing ? 'Pause' : 'Begin',
-          title: session.title,
-          playing: playing,
-          loading: loading,
-          onPressed: onPressed,
-          metrics: m,
-          iconOnly: true,
-        ),
-      ],
-    );
     return Semantics(
-      hint: 'Long press for save and copy options, or use the options button',
+      hint: 'Long press for save and copy options',
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onLongPress: onOptions,
         child: Container(
-          padding: EdgeInsets.all(math.max(14.0, m.space(22))),
-          decoration: panelDecoration(selected: playing),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 300;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: math.max(76.0, m.space(140)),
-                        child: _PracticeArt(
-                          asset: session.artwork,
-                          compact: true,
-                        ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: current ? panelDecoration(selected: true) : null,
+          child: Row(
+            children: [
+              SizedBox(
+                width: math.max(58.0, m.space(104)),
+                child: _PracticeArt(asset: session.artwork, compact: true),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      session.title,
+                      style: m
+                          .serif(36, min: 21)
+                          .copyWith(
+                            height: 1.08,
+                            color: playing ? MixerTheme.mintLight : null,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${session.minutes} min · ${session.sourceLabel}',
+                      key: ValueKey('practice-sources-${session.id}'),
+                      style: m.sans(
+                        18,
+                        min: 12,
+                        color: MixerTheme.muted,
+                        height: 1.45,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              session.title,
-                              style: m
-                                  .serif(39, min: 23)
-                                  .copyWith(
-                                    height: 1.08,
-                                    color: playing
-                                        ? MixerTheme.mintLight
-                                        : null,
-                                  ),
+                    ),
+                    if (current)
+                      Row(
+                        children: [
+                          _PracticeSaveButton(
+                            buttonKey: ValueKey('save-practice-${session.id}'),
+                            title: session.title,
+                            saved: saved,
+                            onPressed: onSave,
+                          ),
+                          _OptionsButton(
+                            buttonKey: ValueKey(
+                              'practice-options-${session.id}',
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              session.sourceLabel,
-                              key: ValueKey('practice-sources-${session.id}'),
-                              style: m.sans(
-                                18,
-                                min: 12,
-                                color: accent,
-                                height: 1.45,
-                              ),
-                            ),
-                            if (!narrow) ...[
-                              const SizedBox(height: 6),
-                              actions(),
-                            ],
-                          ],
-                        ),
+                            title: session.title,
+                            onPressed: onOptions,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  if (narrow) ...[const SizedBox(height: 8), actions()],
-                ],
-              );
-            },
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _BeginButton(
+                buttonKey: ValueKey('begin-${session.id}'),
+                label: playing ? 'Pause' : 'Begin',
+                title: session.title,
+                playing: playing,
+                loading: loading,
+                onPressed: onPressed,
+                metrics: m,
+                iconOnly: true,
+              ),
+            ],
           ),
         ),
       ),
@@ -740,7 +685,12 @@ class _BeginButton extends StatelessWidget {
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
         // Only the featured button glows; repeating it on every row is noisy.
-        decoration: accentDecoration(glow: !iconOnly),
+        decoration: iconOnly && !playing
+            ? const BoxDecoration(
+                color: MixerTheme.softControl,
+                shape: BoxShape.circle,
+              )
+            : accentDecoration(glow: !iconOnly),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -826,12 +776,10 @@ class _OptionsButton extends StatelessWidget {
     required this.buttonKey,
     required this.title,
     required this.onPressed,
-    this.filled = false,
   });
   final Key buttonKey;
   final String title;
   final VoidCallback onPressed;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) => CupertinoButton(
@@ -841,20 +789,14 @@ class _OptionsButton extends StatelessWidget {
     child: Semantics(
       label: 'Options for $title',
       excludeSemantics: true,
-      child: Container(
+      child: const SizedBox(
         width: 44,
         height: 44,
-        decoration: filled
-            ? const BoxDecoration(
-                color: MixerTheme.softControl,
-                shape: BoxShape.circle,
-              )
-            : null,
         child: Center(
           child: Text(
             '···',
             style: TextStyle(
-              color: filled ? MixerTheme.mintLight : MixerTheme.muted,
+              color: MixerTheme.muted,
               fontSize: 25,
               letterSpacing: 2,
             ),

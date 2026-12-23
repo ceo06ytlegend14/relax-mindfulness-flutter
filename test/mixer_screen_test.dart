@@ -55,13 +55,16 @@ Future<FakeMixerAppState> mountMixer(
 }
 
 Future<void> openFullCatalog(WidgetTester tester) async {
-  final review = find.byKey(const ValueKey('catalog-review'));
-  await tester.ensureVisible(review);
-  await tester.tap(review);
+  final more = find.byKey(const ValueKey('library-more'));
+  await tester.scrollUntilVisible(
+    more,
+    400,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.ensureVisible(more);
   await tester.pump();
-  final full = find.byKey(const ValueKey('library-full'));
-  await tester.ensureVisible(full);
-  await tester.tap(full);
+  expect(tester.getSize(more).height, greaterThanOrEqualTo(44));
+  await tester.tap(more);
   await tester.pump();
 }
 
@@ -79,7 +82,7 @@ void main() {
       final app = await mountMixer(tester, width);
       expect(find.byKey(const ValueKey('mixer-title')), findsOneWidget);
       expect(find.byKey(const ValueKey('mixer-summary')), findsOneWidget);
-      expect(find.text('Mixer Paused'), findsOneWidget);
+      expect(find.text('1 sound in your mix'), findsOneWidget);
       expect(find.text('30%'), findsOneWidget);
       expect(find.byKey(const ValueKey('volume-Soft Rain')), findsOneWidget);
       expect(app.active, isEmpty);
@@ -88,7 +91,7 @@ void main() {
   }
 
   testWidgets(
-    'unfinished inventory needs explicit review without touching saved or playing levels',
+    'More sounds only changes the view, never saved or playing levels',
     (tester) async {
       final app = await mountMixer(tester, 823);
       final mixer = tester
@@ -99,88 +102,110 @@ void main() {
       final favorites = Set<String>.of(app.starred);
       await tester.pump();
       expect(mixer.categoryCount('all'), 18);
-      expect(find.byKey(const ValueKey('library-full')), findsNothing);
-      final review = find.byKey(const ValueKey('catalog-review'));
-      await tester.ensureVisible(review);
-      expect(tester.getSize(review).height, greaterThanOrEqualTo(44));
-      await tester.tap(review);
-      await tester.pump();
-      expect(
-        find.byKey(const ValueKey('catalog-review-description')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('library-full')), findsOneWidget);
-      expect(
-        mixer.availableOnly,
-        isTrue,
-        reason: 'Disclosure is not a view or playback action',
-      );
-      expect(app.active, {'Soft Rain': .31, 'Campfire': .22});
-      expect(app.cached, mixer.levels);
-      expect(app.saved.single.volumes, {'Rain on Umbrella': .22});
-      expect(app.starred, favorites);
-      await tester.ensureVisible(find.byKey(const ValueKey('library-full')));
-      await tester.tap(find.byKey(const ValueKey('library-full')));
-      await tester.pump();
-      expect(mixer.categoryCount('all'), 77);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('library-available')),
-      );
-      await tester.pump();
-      expect(
-        find.byKey(const ValueKey('library-available')).hitTestable(),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('library-available')));
-      await tester.pump();
-      expect(mixer.categoryCount('all'), 18);
-      expect(find.byKey(const ValueKey('library-full')), findsNothing);
-      expect(app.active, {'Soft Rain': .31, 'Campfire': .22});
-      expect(app.cached, mixer.levels);
-      expect(app.saved.single.volumes, {'Rain on Umbrella': .22});
+      for (final count in [41, 18]) {
+        await openFullCatalog(tester);
+        expect(mixer.categoryCount('all'), count);
+        expect(app.active, {'Soft Rain': .31, 'Campfire': .22});
+        expect(app.cached, mixer.levels);
+        expect(app.saved.single.volumes, {'Rain on Umbrella': .22});
+        expect(app.starred, favorites);
+      }
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('an online sound that is on keeps its card in the offline view', (
+    tester,
+  ) async {
+    final app = await mountMixer(tester, 823, height: 3000);
+    app.cached = {'Soft Rain': .31, 'Rain on Umbrella': .22};
+    app.notifyListeners();
+    await tester.pump();
+    final mixer = tester
+        .element(find.byType(SoundsScreen))
+        .read<MixerController>();
+    expect(mixer.availableOnly, isTrue);
+    expect(
+      find.byKey(const ValueKey('volume-Rain on Umbrella')),
+      findsOneWidget,
+    );
+    expect(find.text('Online · needs a connection'), findsOneWidget);
+    expect(mixer.levels, {'Soft Rain': .31, 'Rain on Umbrella': .22});
+    expect(app.active, isEmpty);
+  });
+
+  testWidgets('a sound that is off shows only its picture, name and switch', (
+    tester,
+  ) async {
+    await mountMixer(tester, 390, height: 3000);
+    expect(find.text('Forest Birds'), findsOneWidget);
+    expect(find.text('Morning Canopy Chirp'), findsNothing);
+    expect(find.byKey(const ValueKey('options-Forest Birds')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('choose-recording-Forest Birds')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('toggle-Forest Birds')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('options-Forest Birds')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('choose-recording-Forest Birds')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
-    'saved non-bundled selections have a deliberate non-destructive review path',
+    'the controls appear with the first sound and never move the list',
     (tester) async {
-      final app = await mountMixer(tester, 823);
-      app.cached = {'Soft Rain': .31, 'Rain on Umbrella': .22};
-      app.starred.add('Rain on Umbrella');
-      app.savePreset('Kept', {'Rain on Umbrella': .22});
-      app.notifyListeners();
+      await mountMixer(tester, 390);
+      final list = find.byKey(const ValueKey('track-Soft Rain'));
+      final before = tester.getTopLeft(list).dy;
+      for (final key in ['mixer-play', 'mixer-save', 'mixer-more']) {
+        final size = tester.getSize(find.byKey(ValueKey(key)));
+        expect(size.width, greaterThanOrEqualTo(44), reason: key);
+        expect(size.height, greaterThanOrEqualTo(44), reason: key);
+      }
+      await tester.tap(find.byKey(const ValueKey('toggle-Soft Rain')));
       await tester.pump();
-      final review = find.byKey(const ValueKey('library-review-selected'));
-      await tester.ensureVisible(review);
-      await tester.tap(review);
-      await tester.pump();
-      final mixer = tester
-          .element(find.byType(SoundsScreen))
-          .read<MixerController>();
-      expect(mixer.availableOnly, isFalse);
-      expect(mixer.category, 'all');
-      expect(find.byKey(const ValueKey('library-full')), findsOneWidget);
-      expect(mixer.levels, {'Soft Rain': .31, 'Rain on Umbrella': .22});
-      expect(app.saved.single.volumes, {'Rain on Umbrella': .22});
-      expect(app.starred, contains('Rain on Umbrella'));
-      expect(app.active, isEmpty);
-      expect(tester.takeException(), isNull);
+      expect(find.text('Pick a few sounds to begin'), findsOneWidget);
+      for (final key in ['mixer-play', 'mixer-save', 'mixer-more']) {
+        expect(find.byKey(ValueKey(key)), findsNothing);
+      }
+      expect(tester.getTopLeft(list).dy, closeTo(before, 1));
     },
   );
 
-  testWidgets('master controls play and pause the selected mix', (
+  testWidgets('shuffle and share live in the More menu', (tester) async {
+    final app = await mountMixer(tester, 390);
+    expect(find.byKey(const ValueKey('mixer-shuffle')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('mixer-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mixer-share')), findsOneWidget);
+    expect(app.active, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('mixer-shuffle')));
+    await tester.pumpAndSettle();
+    expect(app.active, hasLength(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the header starts a mix, then hands over to the player', (
     tester,
   ) async {
     final app = await mountMixer(tester, 823);
     await tester.tap(find.byKey(const ValueKey('mixer-play')));
     await tester.pump();
     expect(app.active['Soft Rain'], 0.3);
-    expect(find.text('Soundscape Active'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('mixer-play')));
+    expect(find.text('Playing · 1 layer'), findsOneWidget);
+    // The small player above the tab bar takes over play and pause.
+    expect(find.byKey(const ValueKey('mixer-play')), findsNothing);
+    Provider.of<MixerController>(
+      tester.element(find.byType(SoundsScreen)),
+      listen: false,
+    ).togglePlayback(expandPlayer: false);
     await tester.pump();
     expect(app.active, isEmpty);
-    expect(find.text('Mixer Paused'), findsOneWidget);
+    expect(find.text('1 sound in your mix'), findsOneWidget);
   });
 
   testWidgets('category tray displays real category data', (tester) async {
@@ -554,7 +579,7 @@ void main() {
   );
 
   testWidgets(
-    'missing and failed source state is readable instead of hidden fallback audio',
+    'streamed and failed source state is readable instead of hidden fallback audio',
     (tester) async {
       final app = await mountMixer(tester, 823);
       app.ambientErrors['Soft Rain'] =
@@ -569,14 +594,17 @@ void main() {
         findsOneWidget,
       );
       await openFullCatalog(tester);
-      final cave = find.byKey(const ValueKey('track-Rain Cave'));
+      final leaves = find.byKey(const ValueKey('track-Rain on Leaves'));
       await tester.scrollUntilVisible(
-        cave,
+        leaves,
         450,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('No recording configured · unavailable'), findsWidgets);
-      expect(find.byKey(const ValueKey('cover-Rain Cave')), findsOneWidget);
+      expect(find.text('Online'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('cover-Rain on Leaves')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -609,31 +637,12 @@ void main() {
         }
         expect(
           tester
-              .widget<Text>(find.byKey(const ValueKey('vibe-set-purpose')))
+              .widget<Text>(find.byKey(const ValueKey('vibe-set-details')))
               .data,
-          soundSet.purpose,
+          '${soundSet.purpose} · ${soundSet.vibe}',
         );
-        expect(
-          tester
-              .widget<Text>(find.byKey(const ValueKey('vibe-set-levels')))
-              .data,
-          soundSet.recipe,
-        );
-        expect(
-          tester.widget<Text>(find.byKey(const ValueKey('vibe-set-name'))).data,
-          soundSet.name,
-        );
-        final pause = find.byKey(const ValueKey('mixer-play'));
-        // The master controls can be outside the lazy viewport after revealing
-        // a recipe; scroll back before exercising the actual pause button.
-        await tester.scrollUntilVisible(
-          pause,
-          -300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pump();
-        expect(pause.hitTestable(), findsOneWidget);
-        await tester.tap(pause);
+        expect(find.byKey(const ValueKey('mixer-play')), findsNothing);
+        mixer.togglePlayback(expandPlayer: false);
         await tester.pump();
         expect(app.activeAmbientTracks, isEmpty);
         expect(app.cached, soundSet.levels);
@@ -669,7 +678,7 @@ void main() {
   );
 
   testWidgets(
-    'vibe recipes wrap on a narrow screen with larger accessibility text',
+    'mix descriptions wrap on a narrow screen with larger accessibility text',
     (tester) async {
       await mountMixer(tester, 320, textScale: 1.6);
       final button = find.byKey(
@@ -684,10 +693,7 @@ void main() {
       final recipe = find.byKey(const ValueKey('vibe-set-details'));
       await tester.ensureVisible(recipe);
       await tester.pump();
-      expect(
-        find.text(vibeSoundSetForName('Enchanted Forest Morning')!.recipe),
-        findsOneWidget,
-      );
+      expect(recipe, findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -704,18 +710,10 @@ void main() {
       final mixer = tester
           .element(find.byType(SoundsScreen))
           .read<MixerController>();
-      expect(find.text('Available (18)'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('library-selection-notice')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('track-Rain on Umbrella')),
-        findsNothing,
-      );
       await openFullCatalog(tester);
-      await tester.tap(find.byKey(const ValueKey('library-available')));
-      await tester.pump();
+      expect(mixer.availableOnly, isFalse);
+      await openFullCatalog(tester);
+      expect(mixer.availableOnly, isTrue);
       expect(mixer.levels, {'Soft Rain': .31, 'Rain on Umbrella': .22});
       expect(app.cached, mixer.levels);
       expect(app.saved.single.volumes, {'Rain on Umbrella': .22});
@@ -795,30 +793,23 @@ void main() {
     );
   }
 
-  testWidgets(
-    'full catalog keeps configured streams enabled and missing sources disabled',
-    (tester) async {
-      final app = await mountMixer(tester, 823);
-      await openFullCatalog(tester);
-      for (final (name, configured) in [
-        ('Rain on Umbrella', true),
-        ('Rain Cave', false),
-      ]) {
-        final toggle = find.byKey(ValueKey('toggle-$name'));
-        await tester.scrollUntilVisible(
-          toggle,
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(
-          tester.widget<CupertinoSwitch>(toggle).onChanged != null,
-          configured,
-        );
-      }
-      expect(find.text('No recording configured · unavailable'), findsWidgets);
-      expect(app.active, isEmpty);
-      expect(app.cached, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('all sounds shows online streams enabled and no silent cards', (
+    tester,
+  ) async {
+    final app = await mountMixer(tester, 823);
+    await openFullCatalog(tester);
+    for (final name in ['Rain on Umbrella', 'Heavy Rain']) {
+      final toggle = find.byKey(ValueKey('toggle-$name'));
+      await tester.scrollUntilVisible(
+        toggle,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<CupertinoSwitch>(toggle).onChanged, isNotNull);
+    }
+    expect(find.text('No recording configured · unavailable'), findsNothing);
+    expect(app.active, isEmpty);
+    expect(app.cached, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 }
