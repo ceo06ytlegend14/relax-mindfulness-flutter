@@ -369,7 +369,8 @@ class _DailyJourney extends StatelessWidget {
         key: const ValueKey('daily-journey'),
         padding: EdgeInsets.all(math.max(18.0, m.space(30))),
         decoration: BoxDecoration(
-          color: MixerTheme.surfaceActive,
+          color: MixerTheme.cardActive,
+          border: Border.all(color: MixerTheme.panelBorder),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(26),
             topRight: Radius.circular(narrow ? 46 : 64),
@@ -389,18 +390,17 @@ class _DailyJourney extends StatelessWidget {
                         child: Icon(
                           CupertinoIcons.sunrise,
                           size: 19,
-                          color: Color(0xFFE1D6B3),
+                          color: MixerTheme.mint,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'TODAY’S QUIET MOMENT',
+                          'Today’s quiet moment',
                           style: m.sans(
-                            15,
-                            min: 10,
-                            color: const Color(0xFFE1D6B3),
-                            tracking: 1.2,
+                            18,
+                            min: 12,
+                            color: MixerTheme.mint,
                             weight: FontWeight.w600,
                             height: 1.5,
                           ),
@@ -444,7 +444,7 @@ class _DailyJourney extends StatelessWidget {
                         style: m.sans(
                           18,
                           min: 12,
-                          color: const Color(0xFFC1D8D2),
+                          color: MixerTheme.muted,
                           height: 1.45,
                         ),
                       ),
@@ -454,10 +454,7 @@ class _DailyJourney extends StatelessWidget {
                 SizedBox(width: narrow ? 12 : 16),
                 SizedBox(
                   width: narrow ? 96 : math.max(106.0, m.space(190)),
-                  child: _PracticeArt(
-                    asset: dailyMeditation.artwork,
-                    accent: const Color(0xFFD9CC9E),
-                  ),
+                  child: _PracticeArt(asset: dailyMeditation.artwork),
                 ),
               ],
             ),
@@ -623,10 +620,9 @@ class _PracticeCard extends StatelessWidget {
                   Row(
                     children: [
                       SizedBox(
-                        width: math.max(68.0, m.space(128)),
+                        width: math.max(76.0, m.space(140)),
                         child: _PracticeArt(
                           asset: session.artwork,
-                          accent: accent,
                           compact: true,
                         ),
                       ),
@@ -743,10 +739,8 @@ class _BeginButton extends StatelessWidget {
         padding: iconOnly
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-        decoration: BoxDecoration(
-          color: MixerTheme.primary,
-          borderRadius: BorderRadius.circular(100),
-        ),
+        // Only the featured button glows; repeating it on every row is noisy.
+        decoration: accentDecoration(glow: !iconOnly),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -819,11 +813,7 @@ class _PracticeSaveButton extends StatelessWidget {
           child: SanctuaryIcon(
             saved ? SanctuarySymbol.heartFill : SanctuarySymbol.heart,
             size: 21,
-            color: saved
-                ? MixerTheme.mintLight
-                : filled
-                ? const Color(0xFFC1D8D2)
-                : MixerTheme.muted,
+            color: saved || filled ? MixerTheme.mintLight : MixerTheme.muted,
           ),
         ),
       ),
@@ -864,7 +854,7 @@ class _OptionsButton extends StatelessWidget {
           child: Text(
             '···',
             style: TextStyle(
-              color: filled ? const Color(0xFFC1D8D2) : MixerTheme.muted,
+              color: filled ? MixerTheme.mintLight : MixerTheme.muted,
               fontSize: 25,
               letterSpacing: 2,
             ),
@@ -875,78 +865,34 @@ class _OptionsButton extends StatelessWidget {
   );
 }
 
-/// An arched, inset illustration with orbital linework. It never becomes a
-/// full-page wallpaper, and is decorative rather than a claim about the audio.
+/// The practice picture: the whole scene in a softly rounded frame, matching
+/// the Sounds thumbnails and the player artwork. It is decorative rather than
+/// a claim about the audio.
 class _PracticeArt extends StatelessWidget {
-  const _PracticeArt({
-    required this.asset,
-    required this.accent,
-    this.compact = false,
-  });
+  const _PracticeArt({required this.asset, this.compact = false});
   final String asset;
-  final Color accent;
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 0.92,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        CustomPaint(painter: _OrbitPainter(accent)),
-        Padding(
-          padding: compact
-              ? const EdgeInsets.fromLTRB(6, 4, 3, 8)
-              : const EdgeInsets.fromLTRB(10, 4, 4, 12),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(140),
-              topRight: Radius.circular(140),
-              bottomLeft: Radius.circular(16),
-              bottomRight: Radius.circular(16),
-            ),
-            child: Image.asset(
-              asset,
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-            ),
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(compact ? 18 : 24);
+    return AspectRatio(
+      aspectRatio: compact ? 0.86 : 0.82,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: MixerTheme.panelBorder),
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
           ),
         ),
-      ],
-    ),
-  );
-}
-
-class _OrbitPainter extends CustomPainter {
-  const _OrbitPainter(this.accent);
-  final Color accent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = accent.withOpacity(0.6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawArc(
-      Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
-      -math.pi * 0.92,
-      math.pi * 1.65,
-      false,
-      paint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.18, size.height * 0.93),
-      3,
-      Paint()..color = accent,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.68, size.height * 0.98),
-      Offset(size.width * 0.94, size.height * 0.98),
-      paint,
+      ),
     );
   }
-
-  @override
-  bool shouldRepaint(covariant _OrbitPainter oldDelegate) =>
-      oldDelegate.accent != accent;
 }
